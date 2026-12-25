@@ -1,0 +1,139 @@
+<div class="max-w-5xl mx-auto space-y-6">
+  <a routerLink="/learning" class="text-xs text-slate-500 hover:underline">← Back to Learning</a>
+
+  @if (error()) {
+    <div class="rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/30 px-4 py-2.5 text-sm text-rose-700 dark:text-rose-300">
+      {{ error() }}
+    </div>
+  }
+
+  @if (detail(); as d) {
+    <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-2xl font-bold">{{ d.skill.name }}</h1>
+            <span class="rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 text-xs capitalize text-slate-600 dark:text-slate-300">{{ d.skill.category }}</span>
+          </div>
+          <p class="text-xs text-slate-500 mt-1">
+            Time logged: {{ (d.skill.totalMinutesLogged / 60).toFixed(1) }}h / {{ d.skill.targetHours }}h · Topic mastery: {{ topicMasteryPercent() }}%
+          </p>
+        </div>
+
+        <div class="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 text-xs">
+          <button type="button" (click)="activeTab.set('roadmap')" [class]="activeTab() === 'roadmap' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 rounded-md px-3 py-1 font-medium' : 'px-3 py-1 text-slate-500'">Roadmap ({{ d.topics.length }})</button>
+          <button type="button" (click)="activeTab.set('sessions')" [class]="activeTab() === 'sessions' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 rounded-md px-3 py-1 font-medium' : 'px-3 py-1 text-slate-500'">Sessions ({{ d.sessions.length }})</button>
+          <button type="button" (click)="activeTab.set('assessments')" [class]="activeTab() === 'assessments' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 rounded-md px-3 py-1 font-medium' : 'px-3 py-1 text-slate-500'">Assessments ({{ d.assessments.length }})</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+        <div class="space-y-1">
+          <div class="flex justify-between text-slate-500"><span>Study Hours</span><span>{{ timePercent() }}%</span></div>
+          <div class="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+            <div class="h-full bg-indigo-600 rounded-full" [style.width.%]="timePercent()"></div>
+          </div>
+        </div>
+        <div class="space-y-1">
+          <div class="flex justify-between text-slate-500"><span>Confirmed Topic Mastery</span><span>{{ topicMasteryPercent() }}%</span></div>
+          <div class="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+            <div class="h-full bg-emerald-600 rounded-full" [style.width.%]="topicMasteryPercent()"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    @if (activeTab() === 'roadmap') {
+      <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs space-y-4">
+        <form (ngSubmit)="addTopic()" class="flex flex-wrap gap-2 text-xs">
+          <input type="number" [(ngModel)]="topicOrder" name="topicOrder" min="1" title="Order" class="w-16 rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-2 bg-transparent" />
+          <input [(ngModel)]="topicTitle" name="topicTitle" placeholder="Roadmap topic (e.g. Locators & Fixtures, CAP Theorem)..." required class="flex-1 min-w-52 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 bg-transparent" />
+          <button type="submit" class="rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-4 py-2 font-medium">Add Topic</button>
+        </form>
+
+        @if (d.topics.length === 0) {
+          <p class="text-xs text-slate-500 py-4 text-center">No roadmap topics yet. Add topics to track mastery separately from logged hours.</p>
+        } @else {
+          <ul class="space-y-2.5">
+            @for (t of d.topics; track t.id) {
+              <li class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-100 dark:border-slate-800 px-4 py-3 text-sm">
+                <div class="flex items-center gap-2.5">
+                  <span class="text-xs font-mono text-slate-400">#{{ t.orderIndex }}</span>
+                  <span class="font-medium">{{ t.title }}</span>
+                </div>
+                <div class="flex flex-wrap gap-1 text-[11px]">
+                  @for (st of statuses; track st) {
+                    <button type="button" (click)="setTopicStatus(t.id, st)"
+                            class="rounded-md border px-2 py-1 capitalize transition"
+                            [class.bg-emerald-600]="t.status === st && st === 'mastered'"
+                            [class.bg-indigo-600]="t.status === st && st !== 'mastered'"
+                            [class.text-white]="t.status === st"
+                            [class.border-transparent]="t.status === st"
+                            [class.border-slate-200]="t.status !== st"
+                            [class.dark:border-slate-700]="t.status !== st"
+                            [class.text-slate-500]="t.status !== st">
+                      {{ st.replace('_', ' ') }}
+                    </button>
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    } @else if (activeTab() === 'sessions') {
+      <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs space-y-4">
+        <form (ngSubmit)="logSession()" class="flex flex-wrap gap-2 text-xs">
+          <input [(ngModel)]="sessionTopic" name="sessionTopic" list="topicSuggestions" placeholder="Topic practiced..." required class="flex-1 min-w-52 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 bg-transparent" />
+          <datalist id="topicSuggestions">
+            @for (t of d.topics; track t.id) {
+              <option [value]="t.title"></option>
+            }
+          </datalist>
+          <input type="number" [(ngModel)]="sessionMinutes" name="sessionMinutes" min="1" max="1440" title="Minutes" class="w-24 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 bg-transparent" />
+          <button type="submit" class="rounded-lg bg-indigo-600 text-white px-4 py-2 font-medium">Log Session</button>
+        </form>
+
+        @if (d.sessions.length === 0) {
+          <p class="text-xs text-slate-500 py-4 text-center">No sessions logged for this skill yet.</p>
+        } @else {
+          <ul class="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+            @for (s of d.sessions; track s.id) {
+              <li class="py-2.5 flex items-center justify-between">
+                <span class="font-medium">{{ s.topic }}</span>
+                <span class="text-xs text-slate-500">{{ s.durationMinutes }} min · {{ s.occurredAtUtc.slice(0, 10) }}</span>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    } @else {
+      <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs space-y-4">
+        <form (ngSubmit)="addAssessment()" class="flex flex-wrap gap-2 text-xs">
+          <input [(ngModel)]="assessmentTitle" name="assessmentTitle" placeholder="Assessment / Quiz / Build challenge..." required class="flex-1 min-w-52 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 bg-transparent" />
+          <label class="flex items-center gap-1.5 text-slate-500">
+            Score %
+            <input type="number" [(ngModel)]="assessmentScore" name="assessmentScore" min="0" max="100" class="w-20 rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-2 bg-transparent" />
+          </label>
+          <button type="submit" class="rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-4 py-2 font-medium">Record Score</button>
+        </form>
+
+        @if (d.assessments.length === 0) {
+          <p class="text-xs text-slate-500 py-4 text-center">No assessments recorded yet.</p>
+        } @else {
+          <ul class="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+            @for (a of d.assessments; track a.id) {
+              <li class="py-2.5 flex items-center justify-between">
+                <span class="font-medium">{{ a.title }}</span>
+                <div class="flex items-center gap-3 text-xs">
+                  <span class="font-bold text-emerald-600 dark:text-emerald-400">{{ a.scorePercent }}%</span>
+                  <span class="text-slate-400">{{ a.assessedAtUtc.slice(0, 10) }}</span>
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    }
+  }
+</div>

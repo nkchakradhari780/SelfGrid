@@ -113,7 +113,7 @@ public sealed class ActivityService(AppDbContext db) : IActivityService
     }
 
     public async Task<IReadOnlyList<ActivityDto>> GetActivitiesAsync(
-        Guid ownerId, DateOnly? from, DateOnly? to, string? area, string? source, string? status, int limit, CancellationToken ct)
+        Guid ownerId, DateOnly? from, DateOnly? to, string? area, string? source, string? status, int limit, int offset, CancellationToken ct)
     {
         var query = db.ActivityProjections
             .Where(a => a.OwnerId == ownerId && a.Visibility != "hidden");
@@ -125,8 +125,10 @@ public sealed class ActivityService(AppDbContext db) : IActivityService
         if (!string.IsNullOrWhiteSpace(status)) query = query.Where(a => a.Status == status);
 
         var bounded = Math.Clamp(limit, 1, 200);
+        var skip = Math.Max(0, offset);
         return await query
             .OrderByDescending(a => a.OccurredAtUtc)
+            .Skip(skip)
             .Take(bounded)
             .Select(a => new ActivityDto(
                 a.Id, a.SourceModule, a.SourceType, a.SourceId, a.ActivityKind,

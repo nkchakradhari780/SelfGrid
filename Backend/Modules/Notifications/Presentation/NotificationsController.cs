@@ -22,7 +22,19 @@ public sealed class NotificationsController(INotificationService notificationSer
         return NoContent();
     }
 
+    [HttpPost("read-all")]
+    public async Task<IActionResult> MarkAllRead(CancellationToken ct)
+    {
+        await notificationService.MarkAllReadAsync(currentUser.GetRequiredUserId(), ct);
+        return NoContent();
+    }
+
     [HttpGet("preferences")]
     public async Task<ActionResult<NotificationPreference>> GetPreferences(CancellationToken ct) =>
         Ok(await notificationService.GetPreferencesAsync(currentUser.GetRequiredUserId(), ct));
+
+    [HttpPatch("preferences")]
+    public async Task<ActionResult<NotificationPreference>> UpdatePreferences(
+        [FromBody] UpdateNotificationPreferenceRequest request, CancellationToken ct) =>
+        Ok(await notificationService.UpdatePreferencesAsync(currentUser.GetRequiredUserId(), request, ct));
 }

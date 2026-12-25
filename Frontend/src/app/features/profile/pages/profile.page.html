@@ -1,14 +1,20 @@
-<div class="max-w-3xl mx-auto space-y-6">
+<div class="max-w-4xl mx-auto space-y-6">
   <div>
     <h1 class="text-2xl font-bold">Profile &amp; Availability</h1>
-    <p class="text-sm text-slate-500 mt-0.5">Configure your timezone, work hours, commute, and daily study target.</p>
+    <p class="text-sm text-slate-500 mt-0.5">Configure your timezone, work schedule, sleep &amp; study targets, and life area metrics.</p>
   </div>
+
+  @if (error()) {
+    <div class="rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/30 px-4 py-2.5 text-sm text-rose-700 dark:text-rose-300">
+      {{ error() }}
+    </div>
+  }
 
   @if (loading()) {
     <p class="text-sm text-slate-500">Loading profile...</p>
   } @else if (profile(); as p) {
     <form (ngSubmit)="save(p)" class="space-y-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-xs">
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <div>
           <label class="block text-sm font-medium">Display Name</label>
           <input [(ngModel)]="p.displayName" name="displayName" class="mt-1 w-full rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm bg-transparent" />
@@ -16,6 +22,10 @@
         <div>
           <label class="block text-sm font-medium">Timezone (IANA)</label>
           <input [(ngModel)]="p.timezoneId" name="timezoneId" class="mt-1 w-full rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm bg-transparent" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium">Currency</label>
+          <input [(ngModel)]="p.currencyCode" name="currencyCode" maxlength="3" class="mt-1 w-full rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm bg-transparent uppercase" />
         </div>
         <div>
           <label class="block text-sm font-medium">Work Start</label>
@@ -27,11 +37,15 @@
         </div>
         <div>
           <label class="block text-sm font-medium">Commute (minutes)</label>
-          <input type="number" [(ngModel)]="p.commuteMinutes" name="commuteMinutes" class="mt-1 w-full rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm bg-transparent" />
+          <input type="number" [(ngModel)]="p.commuteMinutes" name="commuteMinutes" min="0" max="480" class="mt-1 w-full rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm bg-transparent" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium">Sleep Target (minutes)</label>
+          <input type="number" [(ngModel)]="p.sleepTargetMinutes" name="sleepTargetMinutes" min="180" max="720" class="mt-1 w-full rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm bg-transparent" />
         </div>
         <div>
           <label class="block text-sm font-medium">Daily Study Target (minutes)</label>
-          <input type="number" [(ngModel)]="p.dailyStudyMinutes" name="dailyStudyMinutes" class="mt-1 w-full rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm bg-transparent" />
+          <input type="number" [(ngModel)]="p.dailyStudyMinutes" name="dailyStudyMinutes" min="0" max="720" class="mt-1 w-full rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm bg-transparent" />
         </div>
       </div>
 
@@ -44,5 +58,88 @@
         }
       </div>
     </form>
+
+    <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-xs space-y-4">
+      <div>
+        <h2 class="text-base font-semibold">Schedule Impact Preview</h2>
+        <p class="text-xs text-slate-500">Test how changing your work or commute window affects available capacity before saving.</p>
+      </div>
+      <form (ngSubmit)="previewScheduleImpact()" class="flex flex-wrap items-end gap-3 text-sm">
+        <div>
+          <label class="block text-xs text-slate-500">Proposed Start</label>
+          <input type="time" [(ngModel)]="proposedWorkStartTime" name="proposedWorkStartTime" class="mt-1 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 bg-transparent" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500">Proposed End</label>
+          <input type="time" [(ngModel)]="proposedWorkEndTime" name="proposedWorkEndTime" class="mt-1 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 bg-transparent" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500">Proposed Commute (min)</label>
+          <input type="number" [(ngModel)]="proposedCommuteMinutes" name="proposedCommuteMinutes" min="0" max="480" class="mt-1 w-32 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 bg-transparent" />
+        </div>
+        <button type="submit" class="rounded-lg bg-indigo-600 text-white px-4 py-2 text-xs font-medium">Preview Impact</button>
+      </form>
+
+      @if (preview(); as pr) {
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 p-4 text-xs">
+          <div>
+            <p class="text-slate-500">Current Busy Window</p>
+            <p class="font-semibold mt-0.5">{{ pr.currentBusyStart }} – {{ pr.currentBusyEnd }}</p>
+          </div>
+          <div>
+            <p class="text-slate-500">Proposed Busy Window</p>
+            <p class="font-semibold mt-0.5">{{ pr.proposedBusyStart }} – {{ pr.proposedBusyEnd }}</p>
+          </div>
+          <div>
+            <p class="text-slate-500">Available Minutes Delta</p>
+            <p class="font-semibold mt-0.5" [class.text-emerald-600]="pr.availableMinutesDelta >= 0" [class.text-rose-600]="pr.availableMinutesDelta < 0">
+              {{ pr.availableMinutesDelta >= 0 ? '+' : '' }}{{ pr.availableMinutesDelta }} min
+              @if (pr.requiresPlanReview) {
+                <span class="ml-1.5 rounded bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 px-1.5 py-0.5 text-[10px]">Plan Review Recommended</span>
+              }
+            </p>
+          </div>
+        </div>
+      }
+    </div>
+
+    <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-xs space-y-4">
+      <div>
+        <h2 class="text-base font-semibold">Life Area Targets</h2>
+        <p class="text-xs text-slate-500">Versioned baseline targets used across reviews and capacity planning.</p>
+      </div>
+      <form (ngSubmit)="addTarget()" class="grid grid-cols-2 sm:grid-cols-6 gap-2 text-sm">
+        <select [(ngModel)]="targetLifeArea" name="targetLifeArea" class="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 bg-transparent">
+          <option value="learning">Learning</option>
+          <option value="health">Health</option>
+          <option value="work">Work</option>
+          <option value="finance">Finance</option>
+          <option value="personal">Personal</option>
+        </select>
+        <input [(ngModel)]="targetMetricKey" name="targetMetricKey" placeholder="Metric key" required class="sm:col-span-2 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 bg-transparent" />
+        <input type="number" [(ngModel)]="targetValue" name="targetValue" placeholder="Value" class="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 bg-transparent" />
+        <input [(ngModel)]="targetUnit" name="targetUnit" placeholder="Unit" required class="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 bg-transparent" />
+        <button type="submit" class="rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-3 py-1.5 text-xs font-medium">Add Target</button>
+      </form>
+
+      @if (targets().length === 0) {
+        <p class="text-xs text-slate-500">No targets configured yet.</p>
+      } @else {
+        <ul class="space-y-2">
+          @for (t of targets(); track t.id) {
+            <li class="flex items-center justify-between rounded-xl border border-slate-100 dark:border-slate-800 px-4 py-2.5 text-xs">
+              <div>
+                <span class="rounded bg-slate-100 dark:bg-slate-800 px-2 py-0.5 capitalize font-medium mr-2">{{ t.lifeArea }}</span>
+                <span class="font-semibold">{{ t.metricKey }}</span>
+              </div>
+              <div class="text-right">
+                <span class="font-bold text-indigo-600 dark:text-indigo-400">{{ t.targetValue }} {{ t.unit }}</span>
+                <span class="ml-2 text-slate-400">from {{ t.effectiveFrom }}</span>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </div>
   }
 </div>

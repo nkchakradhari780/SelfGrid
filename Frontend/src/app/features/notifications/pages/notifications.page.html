@@ -1,25 +1,72 @@
 <div class="max-w-3xl mx-auto space-y-6">
-  <div>
-    <h1 class="text-2xl font-bold">Notifications</h1>
-    <p class="text-sm text-slate-500 mt-0.5">Reminders and system updates.</p>
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold">Notifications</h1>
+      <p class="text-sm text-slate-500 mt-0.5">Reminders, quiet hours, and system updates.</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <div class="flex rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-1 text-xs">
+        <button type="button" (click)="setFilter(true)" [class.bg-slate-900]="unreadOnly()" [class.text-white]="unreadOnly()" [class.dark:bg-white]="unreadOnly()" [class.dark:text-slate-900]="unreadOnly()" class="rounded-lg px-3 py-1 font-medium transition">Unread</button>
+        <button type="button" (click)="setFilter(false)" [class.bg-slate-900]="!unreadOnly()" [class.text-white]="!unreadOnly()" [class.dark:bg-white]="!unreadOnly()" [class.dark:text-slate-900]="!unreadOnly()" class="rounded-lg px-3 py-1 font-medium transition">All</button>
+      </div>
+      <button type="button" (click)="markAllRead()" class="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800">Mark all read</button>
+    </div>
   </div>
+
   @if (items().length === 0) {
     <div class="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center text-sm text-slate-500">
-      You're all caught up! No notifications.
+      @if (unreadOnly()) { You're all caught up! No unread notifications. } @else { No notifications yet. }
     </div>
   } @else {
     <ul class="space-y-2.5">
       @for (n of items(); track n.id) {
-        <li class="flex items-center justify-between rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 text-sm shadow-xs">
+        <li class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 text-sm shadow-xs">
           <div>
-            <p class="font-semibold">{{ n.title }}</p>
+            <div class="flex items-center gap-2">
+              <p class="font-semibold">{{ n.title }}</p>
+              @if (n.isRead) {
+                <span class="rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10px] text-slate-500">Read</span>
+              } @else {
+                <span class="rounded-full bg-indigo-100 dark:bg-indigo-900/40 px-2 py-0.5 text-[10px] text-indigo-700 dark:text-indigo-300">New</span>
+              }
+            </div>
             <p class="text-xs text-slate-500 mt-0.5">{{ n.body }}</p>
           </div>
           @if (!n.isRead) {
-            <button (click)="markRead(n.id)" class="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-1 text-xs font-medium">Mark read</button>
+            <button type="button" (click)="markRead(n.id)" class="shrink-0 rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-1 text-xs font-medium">Mark read</button>
           }
         </li>
       }
     </ul>
   }
+
+  <form (ngSubmit)="savePreferences()" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs space-y-4">
+    <h2 class="text-base font-semibold">Notification Preferences &amp; Quiet Hours</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+      <div>
+        <label class="block text-xs font-medium text-slate-500">Quiet Hours Start</label>
+        <input type="time" [(ngModel)]="quietHoursStart" name="quietHoursStart" class="mt-1 w-full rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 bg-transparent" />
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-500">Quiet Hours End</label>
+        <input type="time" [(ngModel)]="quietHoursEnd" name="quietHoursEnd" class="mt-1 w-full rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 bg-transparent" />
+      </div>
+    </div>
+    <div class="flex flex-wrap items-center gap-6 text-sm">
+      <label class="flex items-center gap-2">
+        <input type="checkbox" [(ngModel)]="inAppEnabled" name="inAppEnabled" />
+        <span>In-app notifications</span>
+      </label>
+      <label class="flex items-center gap-2">
+        <input type="checkbox" [(ngModel)]="emailEnabled" name="emailEnabled" />
+        <span>Email notifications</span>
+      </label>
+    </div>
+    <div class="flex items-center gap-3">
+      <button type="submit" class="rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-4 py-2 text-xs font-medium">Save Preferences</button>
+      @if (prefSaved()) {
+        <span class="text-xs text-emerald-600 font-medium">Preferences saved!</span>
+      }
+    </div>
+  </form>
 </div>

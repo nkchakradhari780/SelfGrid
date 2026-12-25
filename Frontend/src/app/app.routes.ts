@@ -67,6 +67,11 @@ export const routes: Routes = [
           import('./features/learning/pages/learning.page').then((m) => m.LearningPage),
       },
       {
+        path: 'learning/skills/:skillId',
+        loadComponent: () =>
+          import('./features/learning/pages/skill-detail.page').then((m) => m.SkillDetailPage),
+      },
+      {
         path: 'finance',
         loadComponent: () =>
           import('./features/finance/pages/finance.page').then((m) => m.FinancePage),

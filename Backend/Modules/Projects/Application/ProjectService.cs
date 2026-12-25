@@ -127,6 +127,27 @@ public sealed class ProjectService(
         return project;
     }
 
+    public async Task<Project> UpdateStatusAsync(Guid ownerId, Guid projectId, string status, CancellationToken ct)
+    {
+        var normalized = status.Trim().ToLowerInvariant();
+        if (normalized is not ("idea" or "active" or "paused" or "completed" or "archived"))
+            throw new DomainException("Invalid project status.");
+
+        var project = await db.Projects.FirstOrDefaultAsync(p => p.Id == projectId && p.OwnerId == ownerId, ct)
+                      ?? throw new KeyNotFoundException("Project not found.");
+        project.Status = normalized;
+        project.UpdatedAtUtc = DateTimeOffset.UtcNow;
+        project.Version++;
+        await db.SaveChangesAsync(ct);
+        return project;
+    }
+
+    public async Task<IReadOnlyList<ProjectIdea>> ListIdeasAsync(Guid ownerId, CancellationToken ct) =>
+        await db.ProjectIdeas
+            .Where(i => i.OwnerId == ownerId)
+            .OrderByDescending(i => i.CreatedAtUtc)
+            .ToListAsync(ct);
+
     public async Task<ProjectIdea> CreateIdeaAsync(Guid ownerId, CreateProjectIdeaRequest request, CancellationToken ct)
     {
         var idea = new ProjectIdea
@@ -138,6 +159,35 @@ public sealed class ProjectService(
         db.ProjectIdeas.Add(idea);
         await db.SaveChangesAsync(ct);
         return idea;
+    }
+
+    public async Task<Project> PromoteIdeaAsync(Guid ownerId, Guid ideaId, CancellationToken ct)
+    {
+        var idea = await db.ProjectIdeas.FirstOrDefaultAsync(i => i.Id == ideaId && i.OwnerId == ownerId, ct)
+                   ?? throw new KeyNotFoundException("Project idea not found.");
+
+        if (idea.PromotedProjectId.HasValue)
+            throw new DomainException("Idea has already been promoted to a project.", StatusCodes.Status409Conflict);
+
+        var project = new Project
+        {
+            OwnerId = ownerId,
+            Name = idea.Title,
+            Description = idea.Notes
+        };
+        db.Projects.Add(project);
+        idea.PromotedProjectId = project.Id;
+        idea.UpdatedAtUtc = DateTimeOffset.UtcNow;
+        idea.Version++;
+
+        db.OutboxMessages.Add(new OutboxMessage
+        {
+            EventType = "Projects.ProjectCreated",
+            Payload = JsonSerializer.Serialize(new { project.Id, project.OwnerId, project.Name, FromIdeaId = idea.Id })
+        });
+
+        await db.SaveChangesAsync(ct);
+        return project;
     }
 
     public async Task<ProjectMilestone> AddMilestoneAsync(Guid ownerId, Guid projectId, CreateProjectMilestoneRequest request, CancellationToken ct)
@@ -154,6 +204,23 @@ public sealed class ProjectService(
         };
         db.ProjectMilestones.Add(milestone);
         await db.SaveChangesAsync(ct);
+        return milestone;
+    }
+
+    public async Task<ProjectMilestone> AcceptMilestoneAsync(Guid ownerId, Guid projectId, Guid milestoneId, CancellationToken ct)
+    {
+        var milestone = await db.ProjectMilestones.FirstOrDefaultAsync(
+                            m => m.Id == milestoneId && m.ProjectId == projectId && m.OwnerId == ownerId, ct)
+                        ?? throw new KeyNotFoundException("Milestone not found.");
+
+        if (!milestone.IsAccepted)
+        {
+            milestone.IsAccepted = true;
+            milestone.AcceptedAtUtc = DateTimeOffset.UtcNow;
+            milestone.UpdatedAtUtc = milestone.AcceptedAtUtc.Value;
+            milestone.Version++;
+            await db.SaveChangesAsync(ct);
+        }
         return milestone;
     }
 

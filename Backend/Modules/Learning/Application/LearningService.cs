@@ -1,3 +1,4 @@
+using Backend.BuildingBlocks.Exceptions;
 using Backend.Data;
 using Backend.Modules.Analytics.Application;
 using Backend.Modules.Gamification.Application;
@@ -13,6 +14,31 @@ public sealed class LearningService(
 {
     public async Task<IReadOnlyList<Skill>> ListSkillsAsync(Guid ownerId, CancellationToken ct) =>
         await db.Skills.Where(s => s.OwnerId == ownerId).OrderBy(s => s.Name).ToListAsync(ct);
+
+    public async Task<SkillDetailDto> GetSkillDetailAsync(Guid ownerId, Guid skillId, CancellationToken ct)
+    {
+        var skill = await db.Skills.FirstOrDefaultAsync(s => s.Id == skillId && s.OwnerId == ownerId, ct)
+                    ?? throw new KeyNotFoundException("Skill not found.");
+
+        var topics = await db.LearningTopics
+            .Where(t => t.OwnerId == ownerId && t.SkillId == skillId)
+            .OrderBy(t => t.OrderIndex)
+            .ThenBy(t => t.CreatedAtUtc)
+            .ToListAsync(ct);
+
+        var sessions = await db.LearningSessions
+            .Where(s => s.OwnerId == ownerId && s.SkillId == skillId)
+            .OrderByDescending(s => s.OccurredAtUtc)
+            .Take(50)
+            .ToListAsync(ct);
+
+        var assessments = await db.LearningAssessments
+            .Where(a => a.OwnerId == ownerId && a.SkillId == skillId)
+            .OrderByDescending(a => a.AssessedAtUtc)
+            .ToListAsync(ct);
+
+        return new SkillDetailDto(skill, topics, sessions, assessments);
+    }
 
     public async Task<Skill> CreateSkillAsync(Guid ownerId, CreateSkillRequest request, CancellationToken ct)
     {
@@ -75,5 +101,61 @@ public sealed class LearningService(
 
         await db.SaveChangesAsync(ct);
         return session;
+    }
+
+    public async Task<LearningTopic> AddTopicAsync(
+        Guid ownerId, Guid skillId, CreateTopicRequest request, CancellationToken ct)
+    {
+        if (!await db.Skills.AnyAsync(s => s.Id == skillId && s.OwnerId == ownerId, ct))
+            throw new KeyNotFoundException("Skill not found.");
+
+        var topic = new LearningTopic
+        {
+            OwnerId = ownerId,
+            SkillId = skillId,
+            Title = request.Title.Trim(),
+            OrderIndex = request.OrderIndex,
+            Status = "pending"
+        };
+        db.LearningTopics.Add(topic);
+        await db.SaveChangesAsync(ct);
+        return topic;
+    }
+
+    public async Task<LearningTopic> UpdateTopicStatusAsync(
+        Guid ownerId, Guid skillId, Guid topicId, UpdateTopicStatusRequest request, CancellationToken ct)
+    {
+        var status = request.Status.Trim().ToLowerInvariant();
+        if (status is not ("pending" or "in_progress" or "practicing" or "mastered" or "revision"))
+            throw new DomainException("Invalid topic mastery status.");
+
+        var topic = await db.LearningTopics.FirstOrDefaultAsync(
+                        t => t.Id == topicId && t.SkillId == skillId && t.OwnerId == ownerId, ct)
+                    ?? throw new KeyNotFoundException("Topic not found.");
+
+        topic.Status = status;
+        topic.UpdatedAtUtc = DateTimeOffset.UtcNow;
+        topic.Version++;
+        await db.SaveChangesAsync(ct);
+        return topic;
+    }
+
+    public async Task<LearningAssessment> AddAssessmentAsync(
+        Guid ownerId, Guid skillId, CreateAssessmentRequest request, CancellationToken ct)
+    {
+        if (!await db.Skills.AnyAsync(s => s.Id == skillId && s.OwnerId == ownerId, ct))
+            throw new KeyNotFoundException("Skill not found.");
+
+        var assessment = new LearningAssessment
+        {
+            OwnerId = ownerId,
+            SkillId = skillId,
+            Title = request.Title.Trim(),
+            ScorePercent = request.ScorePercent,
+            AssessedAtUtc = DateTimeOffset.UtcNow
+        };
+        db.LearningAssessments.Add(assessment);
+        await db.SaveChangesAsync(ct);
+        return assessment;
     }
 }

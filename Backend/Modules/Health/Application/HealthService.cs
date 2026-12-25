@@ -91,4 +91,57 @@ public sealed class HealthService(AppDbContext db, IActivityService activityServ
             .Where(p => p.UserId == ownerId)
             .Select(p => p.TimezoneId)
             .FirstOrDefaultAsync(ct) ?? "Asia/Kolkata";
+
+    public async Task<HealthSummaryDto> GetSummaryAsync(Guid ownerId, DateOnly date, CancellationToken ct)
+    {
+        var tzId = await GetTimezoneAsync(ownerId, ct);
+        var fromUtc = new DateTimeOffset(date.AddDays(-2).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+        var toUtc = new DateTimeOffset(date.AddDays(2).ToDateTime(TimeOnly.MaxValue), TimeSpan.Zero);
+
+        var workoutCandidates = await db.WorkoutLogs
+            .Where(w => w.OwnerId == ownerId && w.OccurredAtUtc >= fromUtc && w.OccurredAtUtc <= toUtc)
+            .OrderByDescending(w => w.OccurredAtUtc)
+            .ToListAsync(ct);
+        var workouts = workoutCandidates.Where(w => ToLocalDate(w.OccurredAtUtc, tzId) == date).ToList();
+
+        var sleepCandidates = await db.SleepLogs
+            .Where(s => s.OwnerId == ownerId && s.SleepEndUtc >= fromUtc && s.SleepEndUtc <= toUtc)
+            .OrderByDescending(s => s.SleepEndUtc)
+            .ToListAsync(ct);
+        var sleepLogs = sleepCandidates.Where(s => ToLocalDate(s.SleepEndUtc, tzId) == date).ToList();
+
+        var mealCandidates = await db.MealLogs
+            .Where(m => m.OwnerId == ownerId && m.OccurredAtUtc >= fromUtc && m.OccurredAtUtc <= toUtc)
+            .OrderByDescending(m => m.OccurredAtUtc)
+            .ToListAsync(ct);
+        var meals = mealCandidates.Where(m => ToLocalDate(m.OccurredAtUtc, tzId) == date).ToList();
+
+        var waterLogs = await db.WaterLogs
+            .Where(w => w.OwnerId == ownerId && w.LocalDate == date)
+            .OrderByDescending(w => w.CreatedAtUtc)
+            .ToListAsync(ct);
+
+        return new HealthSummaryDto(
+            date,
+            waterLogs.Sum(w => w.Milliliters),
+            workouts.Sum(w => w.DurationMinutes),
+            sleepLogs.Sum(s => s.DurationMinutes),
+            workouts,
+            sleepLogs,
+            meals,
+            waterLogs);
+    }
+
+    private static DateOnly ToLocalDate(DateTimeOffset utc, string timezoneId)
+    {
+        try
+        {
+            var tz = TimeZoneInfo.FindSystemTimeZoneById(timezoneId);
+            return DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(utc, tz).DateTime);
+        }
+        catch (TimeZoneNotFoundException)
+        {
+            return DateOnly.FromDateTime(utc.UtcDateTime);
+        }
+    }
 }

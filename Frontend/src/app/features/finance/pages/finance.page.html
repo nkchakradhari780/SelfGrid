@@ -1,19 +1,60 @@
-<div class="max-w-4xl mx-auto space-y-6">
-  <div>
-    <h1 class="text-2xl font-bold">Finance</h1>
-    <p class="text-sm text-slate-500 mt-0.5">Manage accounts, balances, and financial recordkeeping.</p>
+<div class="max-w-5xl mx-auto space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold">Finance</h1>
+      <p class="text-sm text-slate-500 mt-0.5">Manage accounts, monthly budgets, transactions, and cash flow.</p>
+    </div>
+    <label class="flex items-center gap-2 text-xs text-slate-500">
+      <span>Period</span>
+      <input type="month" [(ngModel)]="selectedMonthStr" name="selectedMonthStr" (change)="load()" class="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm text-slate-900 dark:text-slate-100" />
+    </label>
   </div>
+
+  @if (error()) {
+    <div class="rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/30 px-4 py-2.5 text-sm text-rose-700 dark:text-rose-300">
+      {{ error() }}
+    </div>
+  }
+
+  @if (summary(); as s) {
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs">
+        <p class="text-xs text-slate-500">Total Balance</p>
+        <p class="text-xl font-bold mt-1">{{ s.totalBalance }}</p>
+      </div>
+      <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs">
+        <p class="text-xs text-slate-500">Monthly Income</p>
+        <p class="text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">+{{ s.totalIncome }}</p>
+      </div>
+      <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs">
+        <p class="text-xs text-slate-500">Monthly Expense</p>
+        <p class="text-xl font-bold text-rose-600 dark:text-rose-400 mt-1">-{{ s.totalExpense }}</p>
+      </div>
+      <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs">
+        <p class="text-xs text-slate-500">Net Cash Flow</p>
+        <p class="text-xl font-bold mt-1" [class.text-emerald-600]="s.netCashFlow >= 0" [class.text-rose-600]="s.netCashFlow < 0">{{ s.netCashFlow }}</p>
+      </div>
+    </div>
+  }
+
   <form (ngSubmit)="createAccount()" class="flex flex-wrap gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2 shadow-xs">
-    <input [(ngModel)]="accountName" name="accountName" placeholder="Account name (e.g. Main Bank)..." required class="flex-1 bg-transparent px-3 py-2 text-sm focus:outline-none" />
-    <input type="number" [(ngModel)]="initialBalance" name="initialBalance" class="w-36 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm bg-transparent" />
+    <input [(ngModel)]="accountName" name="accountName" placeholder="Account name (e.g. Main Bank)..." required class="flex-1 min-w-44 bg-transparent px-3 py-2 text-sm focus:outline-none" />
+    <select [(ngModel)]="accountType" name="accountType" class="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm bg-transparent">
+      <option value="bank">Bank</option>
+      <option value="cash">Cash</option>
+      <option value="wallet">Wallet</option>
+      <option value="investment">Investment</option>
+    </select>
+    <input type="number" [(ngModel)]="initialBalance" name="initialBalance" title="Initial balance" class="w-32 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm bg-transparent" />
     <button type="submit" class="rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-5 py-2 text-sm font-medium">Add Account</button>
   </form>
-  <ul class="grid grid-cols-1 md:grid-cols-2 gap-3">
+
+  <ul class="grid grid-cols-1 md:grid-cols-3 gap-3">
     @for (a of accounts(); track a.id) {
       <li class="flex items-center justify-between rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 text-sm shadow-xs">
         <div>
           <p class="font-semibold">{{ a.name }}</p>
-          <p class="text-xs text-slate-500">{{ a.accountType }}</p>
+          <p class="text-xs text-slate-500 capitalize">{{ a.accountType }}</p>
         </div>
         <span class="text-base font-bold text-emerald-600 dark:text-emerald-400">{{ a.currencyCode }} {{ a.balance }}</span>
       </li>
@@ -27,13 +68,17 @@
         <select [(ngModel)]="txAccountId" name="txAccountId" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 bg-transparent">
           @for (a of accounts(); track a.id) { <option [value]="a.id">{{ a.name }}</option> }
         </select>
-        <div class="flex gap-2">
+        <div class="flex flex-wrap gap-2">
           <select [(ngModel)]="txKind" name="txKind" class="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 bg-transparent">
             <option value="expense">Expense</option>
             <option value="income">Income</option>
           </select>
-          <input [(ngModel)]="txCategory" name="txCategory" placeholder="Category" class="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 bg-transparent" />
+          <input [(ngModel)]="txCategory" name="txCategory" placeholder="Category" class="flex-1 min-w-28 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 bg-transparent" />
           <input type="number" [(ngModel)]="txAmount" name="txAmount" placeholder="Amount" class="w-24 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 bg-transparent" />
+        </div>
+        <div class="flex gap-2">
+          <input type="date" [(ngModel)]="txDate" name="txDate" class="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 bg-transparent text-xs" />
+          <input [(ngModel)]="txNotes" name="txNotes" placeholder="Notes (optional)" class="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 bg-transparent" />
         </div>
         <button type="submit" class="rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-4 py-2 text-xs font-medium">Save Transaction</button>
       </form>
@@ -48,9 +93,70 @@
             @for (a of accounts(); track a.id) { <option [value]="a.id">To: {{ a.name }}</option> }
           </select>
         </div>
-        <input type="number" [(ngModel)]="transferAmount" name="transferAmount" placeholder="Amount" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 bg-transparent" />
-        <button type="submit" class="rounded-lg bg-indigo-600 text-white px-4 py-2 text-xs font-medium">Transfer</button>
+        <div class="flex gap-2">
+          <input type="number" [(ngModel)]="transferAmount" name="transferAmount" placeholder="Amount" class="w-32 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 bg-transparent" />
+          <input [(ngModel)]="transferNotes" name="transferNotes" placeholder="Transfer note (optional)" class="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 bg-transparent" />
+        </div>
+        <button type="submit" class="rounded-lg bg-indigo-600 text-white px-4 py-2 text-xs font-medium">Transfer (Excluded from Income/Expense)</button>
       </form>
     </div>
   }
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2">
+    <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs space-y-3">
+      <h2 class="text-sm font-semibold">Monthly Budgets</h2>
+      <form (ngSubmit)="upsertBudget()" class="flex gap-2 text-sm">
+        <input [(ngModel)]="budgetCategory" name="budgetCategory" placeholder="Category (e.g. food)" required class="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 bg-transparent" />
+        <input type="number" [(ngModel)]="budgetLimit" name="budgetLimit" min="1" placeholder="Limit" class="w-28 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 bg-transparent" />
+        <button type="submit" class="rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-3 py-1.5 text-xs font-medium">Set Budget</button>
+      </form>
+      @if (budgets().length === 0) {
+        <p class="text-xs text-slate-500">No budgets set for this month yet.</p>
+      } @else {
+        <ul class="space-y-2.5">
+          @for (b of budgets(); track b.id) {
+            <li class="space-y-1 text-xs">
+              <div class="flex justify-between font-medium">
+                <span class="capitalize">{{ b.category }}</span>
+                <span>{{ b.spentAmount }} / {{ b.limitAmount }} ({{ budgetPercent(b) }}%)</span>
+              </div>
+              <div class="h-2 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                <div class="h-full rounded-full transition-all"
+                     [class.bg-emerald-600]="b.spentAmount <= b.limitAmount * 0.8"
+                     [class.bg-amber-500]="b.spentAmount > b.limitAmount * 0.8 && b.spentAmount <= b.limitAmount"
+                     [class.bg-rose-600]="b.spentAmount > b.limitAmount"
+                     [style.width.%]="budgetPercent(b)"></div>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+
+    <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs space-y-3">
+      <h2 class="text-sm font-semibold">Transactions ({{ transactions().length }})</h2>
+      @if (transactions().length === 0) {
+        <p class="text-xs text-slate-500">No transactions recorded for this month.</p>
+      } @else {
+        <ul class="space-y-2 max-h-72 overflow-y-auto pr-1">
+          @for (t of transactions(); track t.id) {
+            <li class="flex items-center justify-between gap-2 rounded-lg border border-slate-100 dark:border-slate-800 px-3 py-2 text-xs">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="font-semibold capitalize">{{ t.category }}</span>
+                  <span class="rounded px-1.5 py-0.5 text-[10px] uppercase bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">{{ t.kind.replace('_', ' ') }}</span>
+                </div>
+                <p class="text-slate-400 truncate">{{ t.localDate }} · {{ accountNameById(t.accountId) }} @if (t.notes) { · {{ t.notes }} }</p>
+              </div>
+              <span class="font-bold shrink-0"
+                    [class.text-emerald-600]="t.kind === 'income' || t.kind === 'transfer_in'"
+                    [class.text-rose-600]="t.kind === 'expense' || t.kind === 'transfer_out'">
+                {{ t.kind === 'income' || t.kind === 'transfer_in' ? '+' : '-' }}{{ t.amount }}
+              </span>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  </div>
 </div>

@@ -1,13 +1,14 @@
 <div class="max-w-6xl mx-auto space-y-6">
   <div class="flex flex-wrap items-center justify-between gap-3">
     <div>
-      <h1 class="text-2xl font-bold tracking-tight">Calendar</h1>
+      <h1 class="text-2xl font-bold tracking-tight">Calendar @if (viewMode() === 'month') { · {{ monthLabel() }} }</h1>
       <p class="text-sm text-slate-500 mt-0.5">Unified schedule of events, planned time blocks, and task due dates.</p>
     </div>
     <div class="flex items-center gap-2 text-xs">
       <div class="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-0.5">
-        <button type="button" (click)="viewMode.set('week')" [class]="viewMode() === 'week' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 rounded-md px-3 py-1 font-medium' : 'px-3 py-1 text-slate-500'">Week</button>
-        <button type="button" (click)="viewMode.set('agenda')" [class]="viewMode() === 'agenda' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 rounded-md px-3 py-1 font-medium' : 'px-3 py-1 text-slate-500'">Agenda</button>
+        <button type="button" (click)="setView('week')" [class]="viewMode() === 'week' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 rounded-md px-3 py-1 font-medium' : 'px-3 py-1 text-slate-500'">Week</button>
+        <button type="button" (click)="setView('month')" [class]="viewMode() === 'month' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 rounded-md px-3 py-1 font-medium' : 'px-3 py-1 text-slate-500'">Month</button>
+        <button type="button" (click)="setView('agenda')" [class]="viewMode() === 'agenda' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 rounded-md px-3 py-1 font-medium' : 'px-3 py-1 text-slate-500'">Agenda</button>
       </div>
       <button type="button" (click)="load()" class="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5">Refresh</button>
     </div>
@@ -31,12 +32,12 @@
           @if (itemsForDay(day).length === 0) {
             <p class="text-[11px] text-slate-400">Free</p>
           } @else {
-            <ul class="space-y-1.5">
+            <ul class="space-y-1.5 max-h-[9.25rem] overflow-y-auto scrollbar-hidden">
               @for (item of itemsForDay(day); track item.id + item.sourceType) {
-                <li class="rounded-md px-2 py-1.5 text-[11px] space-y-0.5" [class]="badgeClass(item.sourceType)">
+                <li class="rounded-md px-2 py-1.5 text-[11px] space-y-0.5" [class]="badgeClass(item)">
                   <p class="font-medium truncate">{{ item.title }}</p>
                   <p class="opacity-80">
-                    @if (item.startTime) { {{ item.startTime.slice(0, 5) }} } @else { All day } · {{ item.sourceType.replace('_', ' ') }}
+                    @if (item.startTime) { {{ item.startTime.slice(0, 5) }} } @else { All day } · {{ item.status.replace('_', ' ') }}
                   </p>
                 </li>
               }
@@ -45,12 +46,40 @@
         </div>
       }
     </div>
+  } @else if (viewMode() === 'month') {
+    <div class="space-y-2">
+      <div class="hidden md:grid grid-cols-7 gap-2 text-center text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+        <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-7 gap-2">
+        @for (cell of monthDays(); track cell.date) {
+          <div
+            class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5 min-h-32 space-y-1.5"
+            [class.opacity-45]="!cell.inCurrentMonth"
+          >
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold" [class.text-indigo-600]="cell.date === selectedDate.date()">{{ cell.dayNumber }}</span>
+              @if (itemsForDay(cell.date).length > 0) {
+                <span class="text-[10px] text-slate-400">{{ itemsForDay(cell.date).length }}</span>
+              }
+            </div>
+            <ul class="space-y-1 max-h-[6.5rem] overflow-y-auto scrollbar-hidden">
+              @for (item of itemsForDay(cell.date); track item.id + item.sourceType) {
+                <li class="rounded px-1.5 py-1 text-[10px] truncate" [class]="badgeClass(item)" [title]="item.title">
+                  {{ item.title }}
+                </li>
+              }
+            </ul>
+          </div>
+        }
+      </div>
+    </div>
   } @else {
     <ul class="divide-y divide-slate-100 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
       @for (item of feed(); track item.id + item.sourceType) {
         <li class="px-4 py-3 flex items-center justify-between text-sm">
           <div class="flex items-center gap-2.5">
-            <span class="px-2 py-0.5 rounded text-[11px] font-medium" [class]="badgeClass(item.sourceType)">{{ item.sourceType.replace('_', ' ') }}</span>
+            <span class="px-2 py-0.5 rounded text-[11px] font-medium" [class]="badgeClass(item)">{{ item.status.replace('_', ' ') }}</span>
             <span class="font-medium">{{ item.title }}</span>
           </div>
           <span class="text-xs text-slate-500">{{ item.date }} @if (item.startTime) { · {{ item.startTime.slice(0, 5) }} }</span>

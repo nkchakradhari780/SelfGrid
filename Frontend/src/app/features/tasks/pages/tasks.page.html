@@ -32,7 +32,14 @@
       <option value="high">High</option>
     </select>
     <input type="date" [(ngModel)]="newDueDate" name="newDueDate" aria-label="Due date" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs bg-transparent" />
-    <input type="number" [(ngModel)]="newEstimatedMinutes" name="newEstimatedMinutes" placeholder="Est. min" aria-label="Estimated minutes" class="w-20 rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs bg-transparent" />
+    <label class="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs" title="Estimated minutes">
+      <input type="number" [(ngModel)]="newEstimatedMinutes" name="newEstimatedMinutes" placeholder="30" aria-label="Estimated minutes" class="w-12 bg-transparent focus:outline-none" />
+      <span class="text-slate-400">min</span>
+    </label>
+    <select [(ngModel)]="newGoalId" name="newGoalId" aria-label="Link goal" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs bg-transparent">
+      <option value="">No goal</option>
+      @for (g of goals(); track g.id) { <option [value]="g.id">{{ g.title }}</option> }
+    </select>
     <select [(ngModel)]="newRecurrenceRule" name="newRecurrenceRule" aria-label="Repeat" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs bg-transparent">
       <option value="">One-time</option>
       <option value="daily">Daily</option>
@@ -80,6 +87,7 @@
                 <button type="button" (click)="openDetail(t)" class="text-left flex items-center gap-2.5 min-w-0 hover:underline">
                   <span class="font-medium truncate">{{ t.title }}</span>
                   <span class="px-2 py-0.5 rounded text-[11px] bg-slate-100 dark:bg-slate-800">{{ t.priority }}</span>
+                  @if (t.estimatedMinutes) { <span class="text-xs text-slate-400">{{ t.estimatedMinutes }} min</span> }
                   <span class="text-xs text-rose-600">{{ t.dueDate }}</span>
                 </button>
                 <select [ngModel]="t.status" (ngModelChange)="updateStatus(t, $event)" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1 text-xs bg-transparent">
@@ -104,7 +112,7 @@
                 <button type="button" (click)="openDetail(t)" class="text-left flex items-center gap-2.5 min-w-0 hover:underline">
                   <span class="font-medium truncate">{{ t.title }}</span>
                   <span class="px-2 py-0.5 rounded text-[11px] bg-slate-100 dark:bg-slate-800">{{ t.priority }}</span>
-                  @if (t.estimatedMinutes) { <span class="text-xs text-slate-400">{{ t.estimatedMinutes }}m</span> }
+                  @if (t.estimatedMinutes) { <span class="text-xs text-slate-400">{{ t.estimatedMinutes }} min</span> }
                 </button>
                 <select [ngModel]="t.status" (ngModelChange)="updateStatus(t, $event)" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1 text-xs bg-transparent">
                   <option value="todo">Not Completed</option>
@@ -126,6 +134,7 @@
                 <button type="button" (click)="openDetail(t)" class="text-left flex items-center gap-2.5 min-w-0 hover:underline">
                   <span class="font-medium truncate">{{ t.title }}</span>
                   <span class="px-2 py-0.5 rounded text-[11px] bg-slate-100 dark:bg-slate-800">{{ t.priority }}</span>
+                  @if (t.estimatedMinutes) { <span class="text-xs text-slate-400">{{ t.estimatedMinutes }} min</span> }
                   @if (t.dueDate) { <span class="text-xs text-slate-400">{{ t.dueDate }}</span> }
                 </button>
                 <select [ngModel]="t.status" (ngModelChange)="updateStatus(t, $event)" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1 text-xs bg-transparent">
@@ -147,6 +156,7 @@
               <li class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 text-sm opacity-75">
                 <button type="button" (click)="openDetail(t)" class="text-left flex items-center gap-2.5 min-w-0 hover:underline">
                   <span class="line-through text-slate-400 font-medium truncate">{{ t.title }}</span>
+                  @if (t.estimatedMinutes) { <span class="text-xs text-slate-400">{{ t.estimatedMinutes }} min</span> }
                 </button>
                 <select [ngModel]="t.status" (ngModelChange)="updateStatus(t, $event)" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1 text-xs bg-transparent">
                   <option value="todo">Not Completed</option>

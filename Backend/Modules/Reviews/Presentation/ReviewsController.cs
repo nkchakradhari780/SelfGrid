@@ -33,6 +33,13 @@ public sealed class ReviewsController(IReviewService reviewService, ICurrentUser
     public async Task<ActionResult<PeriodReview>> Revise(Guid reviewId, CancellationToken ct) =>
         Ok(await reviewService.ReviseAsync(currentUser.GetRequiredUserId(), reviewId, ct));
 
+    [HttpGet("improvement-actions")]
+    public async Task<ActionResult<IReadOnlyList<ImprovementAction>>> ListActions(
+        [FromQuery] Guid? reviewId = null,
+        [FromQuery] string? status = null,
+        CancellationToken ct = default) =>
+        Ok(await reviewService.ListActionsAsync(currentUser.GetRequiredUserId(), reviewId, status, ct));
+
     [HttpPost("improvement-actions")]
     public async Task<ActionResult<ImprovementAction>> CreateAction(
         [FromBody] CreateImprovementActionRequest request, CancellationToken ct) =>

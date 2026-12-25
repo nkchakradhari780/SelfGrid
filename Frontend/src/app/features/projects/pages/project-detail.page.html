@@ -5,12 +5,16 @@
     <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-wrap items-center justify-between gap-4">
       <div>
         <h1 class="text-2xl font-bold">{{ d.project.name }}</h1>
+        @if (d.project.description) {
+          <p class="text-xs text-slate-500 mt-0.5">{{ d.project.description }}</p>
+        }
         <p class="text-xs text-slate-500 mt-1">
-          {{ d.project.status }} · Target {{ d.project.dailyTargetMinutes }}m/day · {{ (d.totalMinutesLogged / 60).toFixed(1) }}h logged
+          <span class="capitalize">{{ d.project.status }}</span> · Target {{ d.project.dailyTargetMinutes }}m/day · {{ (d.totalMinutesLogged / 60).toFixed(1) }}h logged
         </p>
       </div>
-      <div class="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 text-xs">
+      <div class="inline-flex flex-wrap rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 text-xs">
         <button type="button" (click)="activeTab.set('overview')" [class]="activeTab() === 'overview' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 rounded-md px-3 py-1 font-medium' : 'px-3 py-1 text-slate-500'">Overview</button>
+        <button type="button" (click)="activeTab.set('tasks')" [class]="activeTab() === 'tasks' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 rounded-md px-3 py-1 font-medium' : 'px-3 py-1 text-slate-500'">Tasks ({{ linkedTasks().length }})</button>
         <button type="button" (click)="activeTab.set('milestones')" [class]="activeTab() === 'milestones' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 rounded-md px-3 py-1 font-medium' : 'px-3 py-1 text-slate-500'">Milestones ({{ d.milestones.length }})</button>
         <button type="button" (click)="activeTab.set('logs')" [class]="activeTab() === 'logs' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 rounded-md px-3 py-1 font-medium' : 'px-3 py-1 text-slate-500'">Work Logs ({{ d.workSessions.length }})</button>
         <button type="button" (click)="activeTab.set('delivery')" [class]="activeTab() === 'delivery' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 rounded-md px-3 py-1 font-medium' : 'px-3 py-1 text-slate-500'">Delivery &amp; Risks</button>
@@ -18,34 +22,97 @@
     </div>
 
     @if (activeTab() === 'overview') {
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-        <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4"><p class="text-xs text-slate-500">Milestones</p><p class="text-xl font-bold mt-1">{{ d.milestones.length }}</p></div>
+      <div class="grid grid-cols-2 md:grid-cols-5 gap-4 text-sm">
+        <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4"><p class="text-xs text-slate-500">Linked Tasks</p><p class="text-xl font-bold mt-1">{{ linkedTasks().length }}</p></div>
+        <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4"><p class="text-xs text-slate-500">Milestone Progress</p><p class="text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">{{ milestoneProgress() }}%</p></div>
         <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4"><p class="text-xs text-slate-500">Work Hours</p><p class="text-xl font-bold mt-1">{{ (d.totalMinutesLogged / 60).toFixed(1) }}h</p></div>
         <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4"><p class="text-xs text-slate-500">Releases</p><p class="text-xl font-bold mt-1">{{ d.releases.length }}</p></div>
         <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4"><p class="text-xs text-slate-500">Open Risks</p><p class="text-xl font-bold mt-1">{{ d.risks.length }}</p></div>
       </div>
+    } @else if (activeTab() === 'tasks') {
+      <section class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
+        <form (ngSubmit)="addLinkedTask()" class="flex flex-wrap gap-2 text-xs">
+          <input [(ngModel)]="taskTitle" name="taskTitle" placeholder="Add canonical task for this project..." required class="flex-1 min-w-48 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 bg-transparent" />
+          <select [(ngModel)]="taskPriority" name="taskPriority" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent">
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+          </select>
+          <input type="date" [(ngModel)]="taskDueDate" name="taskDueDate" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent" />
+          <input type="number" [(ngModel)]="taskMinutes" name="taskMinutes" min="1" title="Estimated minutes" class="w-20 rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent" />
+          <button type="submit" class="rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-4 py-1.5 font-medium">Add Task</button>
+        </form>
+        @if (linkedTasks().length === 0) {
+          <p class="text-xs text-slate-500">No linked tasks yet.</p>
+        } @else {
+          <ul class="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+            @for (t of linkedTasks(); track t.id) {
+              <li class="py-2.5 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  <input type="checkbox" [checked]="t.status === 'completed'" (change)="toggleTaskComplete(t)" class="h-4 w-4 rounded" />
+                  <span [class.line-through]="t.status === 'completed'" [class.text-slate-400]="t.status === 'completed'" class="truncate font-medium">{{ t.title }}</span>
+                  <span class="rounded bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[11px] capitalize text-slate-500">{{ t.priority }}</span>
+                </div>
+                <div class="flex items-center gap-2 text-xs text-slate-400 shrink-0">
+                  @if (t.estimatedMinutes) { <span>{{ t.estimatedMinutes }}m</span> }
+                  @if (t.dueDate) { <span>{{ t.dueDate }}</span> }
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      </section>
     } @else if (activeTab() === 'milestones') {
       <section class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
-        <form (ngSubmit)="addMilestone()" class="flex gap-2 text-xs">
-          <input [(ngModel)]="milestoneTitle" name="milestoneTitle" placeholder="Milestone title..." required class="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 bg-transparent" />
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs text-slate-500">
+            <span>Accepted Milestones</span>
+            <span>{{ milestoneProgress() }}%</span>
+          </div>
+          <div class="h-2 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+            <div class="h-full bg-emerald-600 rounded-full transition-all" [style.width.%]="milestoneProgress()"></div>
+          </div>
+        </div>
+        <form (ngSubmit)="addMilestone()" class="flex flex-wrap gap-2 text-xs">
+          <input [(ngModel)]="milestoneTitle" name="milestoneTitle" placeholder="Milestone title..." required class="flex-1 min-w-44 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 bg-transparent" />
+          <input type="date" [(ngModel)]="milestoneDate" name="milestoneDate" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent" />
           <button type="submit" class="rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-4 py-1.5 font-medium">Add</button>
         </form>
         <ul class="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
           @for (m of d.milestones; track m.id) {
-            <li class="py-2 flex justify-between"><span>{{ m.title }}</span><span class="text-xs text-slate-500">{{ m.isAccepted ? 'Accepted' : 'Pending' }}</span></li>
+            <li class="py-2.5 flex items-center justify-between gap-2">
+              <div>
+                <span [class.line-through]="m.isAccepted" [class.text-slate-400]="m.isAccepted">{{ m.title }}</span>
+                @if (m.targetDate) { <span class="ml-2 text-xs text-slate-400">Due {{ m.targetDate }}</span> }
+              </div>
+              @if (m.isAccepted) {
+                <span class="rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 px-2.5 py-0.5 text-xs font-medium">Accepted</span>
+              } @else {
+                <button type="button" (click)="acceptMilestone(m.id)" class="rounded-lg border border-emerald-400 text-emerald-600 dark:text-emerald-400 px-3 py-1 text-xs font-medium hover:bg-emerald-50 dark:hover:bg-emerald-950/30">Accept Milestone</button>
+              }
+            </li>
           }
         </ul>
       </section>
     } @else if (activeTab() === 'logs') {
       <section class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
         <form (ngSubmit)="logWork()" class="flex flex-wrap gap-2 text-xs">
-          <input [(ngModel)]="workSummary" name="workSummary" placeholder="Work summary..." required class="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 bg-transparent" />
-          <input type="number" [(ngModel)]="workMinutes" name="workMinutes" class="w-24 rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent" />
+          <input [(ngModel)]="workSummary" name="workSummary" placeholder="Work summary..." required class="flex-1 min-w-44 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 bg-transparent" />
+          <select [(ngModel)]="workTaskId" name="workTaskId" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent max-w-44">
+            <option value="">No linked task</option>
+            @for (t of linkedTasks(); track t.id) {
+              <option [value]="t.id">{{ t.title }}</option>
+            }
+          </select>
+          <input type="number" [(ngModel)]="workMinutes" name="workMinutes" class="w-20 rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent" />
           <button type="submit" class="rounded-lg bg-indigo-600 text-white px-4 py-1.5 font-medium">Log Work</button>
         </form>
         <ul class="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
           @for (s of d.workSessions; track s.id) {
-            <li class="py-2 flex justify-between"><span>{{ s.summary }}</span><span class="text-xs text-slate-500">{{ s.durationMinutes }}m</span></li>
+            <li class="py-2 flex justify-between">
+              <span>{{ s.summary }}</span>
+              <span class="text-xs text-slate-500">{{ s.durationMinutes }}m · {{ s.occurredAtUtc.slice(0, 10) }}</span>
+            </li>
           }
         </ul>
       </section>

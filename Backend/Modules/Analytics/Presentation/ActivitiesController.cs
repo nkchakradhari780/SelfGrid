@@ -18,10 +18,11 @@ public sealed class ActivitiesController(IActivityService activityService, ICurr
         [FromQuery] string? source,
         [FromQuery] string? status,
         [FromQuery] int limit = 50,
+        [FromQuery] int offset = 0,
         CancellationToken ct = default)
     {
         var items = await activityService.GetActivitiesAsync(
-            currentUser.GetRequiredUserId(), from, to, area, source, status, limit, ct);
+            currentUser.GetRequiredUserId(), from, to, area, source, status, limit, offset, ct);
         return Ok(items);
     }
 }

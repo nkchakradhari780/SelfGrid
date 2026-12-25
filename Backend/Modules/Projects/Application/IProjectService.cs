@@ -21,8 +21,12 @@ public interface IProjectService
     Task<IReadOnlyList<Project>> ListAsync(Guid ownerId, string? status, CancellationToken ct);
     Task<ProjectDetailDto> GetByIdAsync(Guid ownerId, Guid projectId, CancellationToken ct);
     Task<Project> CreateAsync(Guid ownerId, CreateProjectRequest request, CancellationToken ct);
+    Task<Project> UpdateStatusAsync(Guid ownerId, Guid projectId, string status, CancellationToken ct);
+    Task<IReadOnlyList<ProjectIdea>> ListIdeasAsync(Guid ownerId, CancellationToken ct);
     Task<ProjectIdea> CreateIdeaAsync(Guid ownerId, CreateProjectIdeaRequest request, CancellationToken ct);
+    Task<Project> PromoteIdeaAsync(Guid ownerId, Guid ideaId, CancellationToken ct);
     Task<ProjectMilestone> AddMilestoneAsync(Guid ownerId, Guid projectId, CreateProjectMilestoneRequest request, CancellationToken ct);
+    Task<ProjectMilestone> AcceptMilestoneAsync(Guid ownerId, Guid projectId, Guid milestoneId, CancellationToken ct);
     Task<ProjectWorkSession> LogWorkAsync(Guid ownerId, Guid projectId, LogProjectWorkRequest request, CancellationToken ct);
     Task<ProjectDeliverable> AddDeliverableAsync(Guid ownerId, Guid projectId, CreateDeliverableRequest request, CancellationToken ct);
     Task<ProjectRelease> AddReleaseAsync(Guid ownerId, Guid projectId, CreateReleaseRequest request, CancellationToken ct);

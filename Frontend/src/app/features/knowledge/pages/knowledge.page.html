@@ -1,41 +1,108 @@
 <div class="max-w-4xl mx-auto space-y-6">
   <div>
     <h1 class="text-2xl font-bold">Knowledge &amp; Reading</h1>
-    <p class="text-sm text-slate-500 mt-0.5">Track books, pages read, and personal notes.</p>
+    <p class="text-sm text-slate-500 mt-0.5">Track books, reading sessions, and searchable personal notes.</p>
   </div>
-  <form (ngSubmit)="addBook()" class="flex gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2 shadow-xs">
-    <input [(ngModel)]="title" name="title" placeholder="Book title..." required class="flex-1 bg-transparent px-3 py-2 text-sm focus:outline-none" />
-    <input type="number" [(ngModel)]="totalPages" name="totalPages" class="w-28 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm bg-transparent" />
+
+  @if (error()) {
+    <div class="rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/30 px-4 py-2.5 text-sm text-rose-700 dark:text-rose-300">
+      {{ error() }}
+    </div>
+  }
+  @if (statusMsg()) {
+    <div class="rounded-xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50 dark:bg-emerald-950/30 px-4 py-2.5 text-sm text-emerald-700 dark:text-emerald-300">
+      {{ statusMsg() }}
+    </div>
+  }
+
+  <form (ngSubmit)="addBook()" class="flex flex-wrap gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2 shadow-xs">
+    <input [(ngModel)]="title" name="title" placeholder="Book title..." required class="flex-1 min-w-44 bg-transparent px-3 py-2 text-sm focus:outline-none" />
+    <input [(ngModel)]="author" name="author" placeholder="Author (optional)" class="w-40 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm bg-transparent" />
+    <input type="number" [(ngModel)]="totalPages" name="totalPages" min="1" title="Total pages" class="w-24 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm bg-transparent" />
     <button type="submit" class="rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-5 py-2 text-sm font-medium">Add Book</button>
   </form>
+
   <ul class="grid grid-cols-1 md:grid-cols-2 gap-3">
     @for (b of books(); track b.id) {
-      <li class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 text-sm shadow-xs space-y-2">
-        <div class="flex items-center justify-between">
-          <span class="font-semibold">{{ b.title }}</span>
-          <span class="text-xs text-slate-500">{{ b.pagesRead }} / {{ b.totalPages }}p</span>
+      <li class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 text-sm shadow-xs space-y-2.5">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <p class="font-semibold">{{ b.title }}</p>
+            @if (b.author) {
+              <p class="text-xs text-slate-500">{{ b.author }}</p>
+            }
+          </div>
+          <div class="text-right shrink-0">
+            <span class="text-xs font-medium text-slate-500">{{ b.pagesRead }} / {{ b.totalPages }}p</span>
+            <span class="ml-1.5 rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[11px] capitalize text-slate-600 dark:text-slate-300">{{ b.status }}</span>
+          </div>
         </div>
+
         <div class="h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-          <div class="h-full bg-emerald-600 rounded-full" [style.width.%]="(b.pagesRead / b.totalPages) * 100"></div>
+          <div class="h-full bg-emerald-600 rounded-full transition-all" [style.width.%]="progressPercent(b)"></div>
         </div>
+
+        <div class="flex items-center justify-between pt-0.5">
+          <span class="text-xs text-slate-400">{{ progressPercent(b) }}% complete</span>
+          <button type="button" (click)="toggleLogForm(b.id)" class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline">
+            @if (activeLogBookId() === b.id) { Cancel } @else { + Log reading }
+          </button>
+        </div>
+
+        @if (activeLogBookId() === b.id) {
+          <form (ngSubmit)="logReading(b.id)" class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <label class="text-xs text-slate-500 flex items-center gap-1">
+              Pages
+              <input type="number" [(ngModel)]="logDrafts[b.id].pagesRead" [name]="'pages_' + b.id" min="1" class="w-16 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1 text-xs bg-transparent" />
+            </label>
+            <label class="text-xs text-slate-500 flex items-center gap-1">
+              Min
+              <input type="number" [(ngModel)]="logDrafts[b.id].durationMinutes" [name]="'dur_' + b.id" min="1" class="w-16 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1 text-xs bg-transparent" />
+            </label>
+            <button type="submit" class="ml-auto rounded-md bg-emerald-600 text-white px-3 py-1 text-xs font-medium">Save</button>
+          </form>
+        }
       </li>
     }
   </ul>
 
   <div class="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-4">
-    <h2 class="text-lg font-semibold">Knowledge Notes</h2>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h2 class="text-lg font-semibold">Knowledge Notes</h2>
+      <form (ngSubmit)="loadNotes()" class="flex items-center gap-2">
+        <input [(ngModel)]="noteSearch" name="noteSearch" placeholder="Search notes or tags..." class="w-56 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs focus:outline-none" />
+        <button type="submit" class="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs font-medium">Search</button>
+        @if (noteSearch) {
+          <button type="button" (click)="clearSearch()" class="text-xs text-slate-500 hover:underline">Clear</button>
+        }
+      </form>
+    </div>
+
     <form (ngSubmit)="addNote()" class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs space-y-2">
-      <input [(ngModel)]="noteTitle" name="noteTitle" placeholder="Note title..." required class="w-full rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm bg-transparent" />
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <input [(ngModel)]="noteTitle" name="noteTitle" placeholder="Note title..." required class="sm:col-span-2 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm bg-transparent" />
+        <input [(ngModel)]="noteTags" name="noteTags" placeholder="Tags (comma separated)" class="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm bg-transparent" />
+      </div>
       <textarea [(ngModel)]="noteContent" name="noteContent" rows="2" placeholder="Note content..." required class="w-full rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm bg-transparent"></textarea>
       <button type="submit" class="rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-4 py-1.5 text-xs font-medium">Save Note</button>
     </form>
-    <ul class="space-y-2">
-      @for (n of notes(); track n.id) {
-        <li class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 text-sm shadow-xs">
-          <p class="font-semibold">{{ n.title }}</p>
-          <p class="text-xs text-slate-500 mt-1">{{ n.content }}</p>
-        </li>
-      }
-    </ul>
+
+    @if (notes().length === 0) {
+      <p class="text-sm text-slate-500 text-center py-4">No matching notes found.</p>
+    } @else {
+      <ul class="space-y-2">
+        @for (n of notes(); track n.id) {
+          <li class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 text-sm shadow-xs space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <p class="font-semibold">{{ n.title }}</p>
+              @if (n.tagsCsv) {
+                <span class="rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[11px] text-slate-500">{{ n.tagsCsv }}</span>
+              }
+            </div>
+            <p class="text-xs text-slate-500 whitespace-pre-line">{{ n.content }}</p>
+          </li>
+        }
+      </ul>
+    }
   </div>
 </div>

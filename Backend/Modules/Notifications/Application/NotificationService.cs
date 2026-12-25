@@ -46,6 +46,23 @@ public sealed class NotificationService(AppDbContext db) : INotificationService
         }
     }
 
+    public async Task MarkAllReadAsync(Guid ownerId, CancellationToken ct)
+    {
+        var unread = await db.Notifications
+            .Where(n => n.OwnerId == ownerId && !n.IsRead)
+            .ToListAsync(ct);
+
+        if (unread.Count == 0) return;
+
+        var now = DateTimeOffset.UtcNow;
+        foreach (var n in unread)
+        {
+            n.IsRead = true;
+            n.ReadAtUtc = now;
+        }
+        await db.SaveChangesAsync(ct);
+    }
+
     public async Task<NotificationPreference> GetPreferencesAsync(Guid ownerId, CancellationToken ct)
     {
         var pref = await db.NotificationPreferences.FirstOrDefaultAsync(p => p.OwnerId == ownerId, ct);
@@ -53,6 +70,26 @@ public sealed class NotificationService(AppDbContext db) : INotificationService
 
         pref = new NotificationPreference { OwnerId = ownerId };
         db.NotificationPreferences.Add(pref);
+        await db.SaveChangesAsync(ct);
+        return pref;
+    }
+
+    public async Task<NotificationPreference> UpdatePreferencesAsync(
+        Guid ownerId, UpdateNotificationPreferenceRequest request, CancellationToken ct)
+    {
+        var pref = await db.NotificationPreferences.FirstOrDefaultAsync(p => p.OwnerId == ownerId, ct);
+        if (pref is null)
+        {
+            pref = new NotificationPreference { OwnerId = ownerId };
+            db.NotificationPreferences.Add(pref);
+        }
+
+        pref.QuietHoursStart = request.QuietHoursStart;
+        pref.QuietHoursEnd = request.QuietHoursEnd;
+        pref.InAppEnabled = request.InAppEnabled;
+        pref.EmailEnabled = request.EmailEnabled;
+        pref.UpdatedAtUtc = DateTimeOffset.UtcNow;
+
         await db.SaveChangesAsync(ct);
         return pref;
     }

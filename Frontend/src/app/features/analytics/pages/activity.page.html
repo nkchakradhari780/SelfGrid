@@ -1,10 +1,20 @@
 <div class="max-w-5xl mx-auto space-y-5">
-  <div>
-    <h1 class="text-2xl font-bold tracking-tight">Activity Timeline</h1>
-    <p class="text-sm text-slate-500 mt-0.5">Canonical, deduplicated activity history across all SelfGrid modules.</p>
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight">Activity Timeline</h1>
+      <p class="text-sm text-slate-500 mt-0.5">Canonical, deduplicated activity history across all SelfGrid modules.</p>
+    </div>
+    <div class="flex items-center gap-2 text-xs">
+      <button type="button" (click)="exportCsv()" [disabled]="activities().length === 0" class="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-1.5 font-medium disabled:opacity-40">
+        Export CSV
+      </button>
+      <button type="button" (click)="exportJson()" [disabled]="activities().length === 0" class="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-1.5 font-medium disabled:opacity-40">
+        Export JSON
+      </button>
+    </div>
   </div>
 
-  <form (ngSubmit)="load()" class="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 text-xs">
+  <form (ngSubmit)="load(false)" class="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 text-xs">
     <div>
       <label class="block text-slate-500 mb-1">From</label>
       <input type="date" [(ngModel)]="from" name="from" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent" />
@@ -25,6 +35,29 @@
         <option value="finance">Finance</option>
         <option value="health">Health</option>
         <option value="knowledge">Knowledge</option>
+        <option value="professional_development">Communication</option>
+      </select>
+    </div>
+    <div>
+      <label class="block text-slate-500 mb-1">Life Area</label>
+      <select [(ngModel)]="area" name="area" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent">
+        <option value="">All areas</option>
+        <option value="work">Work</option>
+        <option value="learning">Learning</option>
+        <option value="health">Health</option>
+        <option value="finance">Finance</option>
+        <option value="personal">Personal</option>
+        <option value="reflection">Reflection</option>
+        <option value="general">General</option>
+      </select>
+    </div>
+    <div>
+      <label class="block text-slate-500 mb-1">Status</label>
+      <select [(ngModel)]="status" name="status" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent">
+        <option value="">All statuses</option>
+        <option value="completed">Completed</option>
+        <option value="in_progress">In Progress</option>
+        <option value="partial">Partial</option>
       </select>
     </div>
     <div class="flex-1 min-w-40">
@@ -47,13 +80,15 @@
   } @else {
     <ul class="divide-y divide-slate-100 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
       @for (act of activities(); track act.id) {
-        <li class="px-4 py-3 flex items-center justify-between gap-4 text-sm">
+        <li class="px-4 py-3 flex items-center justify-between gap-4 text-sm hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition">
           <div class="flex items-center gap-3 min-w-0">
             <span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0">
               {{ act.sourceModule }}
             </span>
-            <span class="font-medium truncate">{{ act.title }}</span>
-            <span class="text-xs text-slate-400 shrink-0">{{ act.lifeArea }}</span>
+            <a [routerLink]="sourceRoute(act)" class="font-medium truncate hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline">
+              {{ act.title }}
+            </a>
+            <span class="text-xs text-slate-400 capitalize shrink-0">{{ act.lifeArea }}</span>
           </div>
           <div class="flex items-center gap-3 shrink-0 text-xs text-slate-500">
             @if (act.durationSeconds) {
@@ -64,5 +99,13 @@
         </li>
       }
     </ul>
+
+    @if (hasMore()) {
+      <div class="flex justify-center pt-2">
+        <button type="button" (click)="load(true)" [disabled]="loadingMore()" class="rounded-lg border border-slate-300 dark:border-slate-700 px-5 py-2 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50">
+          @if (loadingMore()) { Loading... } @else { Load more }
+        </button>
+      </div>
+    }
   }
 </div>

@@ -1,27 +1,61 @@
-<div class="max-w-4xl mx-auto space-y-6">
+<div class="max-w-5xl mx-auto space-y-6">
   <div>
-    <h1 class="text-2xl font-bold">Learning</h1>
-    <p class="text-sm text-slate-500 mt-0.5">Track technical skills, study hours, and practice sessions.</p>
+    <h1 class="text-2xl font-bold">Learning &amp; Skills</h1>
+    <p class="text-sm text-slate-500 mt-0.5">Track technical skills, custom study sessions, topic roadmaps, and assessments.</p>
   </div>
 
-  <form (ngSubmit)="createSkill()" class="flex gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2 shadow-xs">
-    <input [(ngModel)]="newSkill" name="newSkill" placeholder="Add skill (e.g. System Design, Playwright)..." required class="flex-1 bg-transparent px-3 py-2 text-sm focus:outline-none" />
-    <button type="submit" class="rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-5 py-2 text-sm font-medium hover:opacity-90 transition">Add Skill</button>
+  @if (statusMsg()) {
+    <div class="rounded-xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50 dark:bg-emerald-950/30 px-4 py-2.5 text-sm text-emerald-700 dark:text-emerald-300">
+      {{ statusMsg() }}
+    </div>
+  }
+
+  <form (ngSubmit)="createSkill()" class="flex flex-wrap gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2 shadow-xs text-sm">
+    <input [(ngModel)]="newSkill" name="newSkill" placeholder="Add skill (e.g. System Design, Playwright)..." required class="flex-1 min-w-48 bg-transparent px-3 py-2 focus:outline-none" />
+    <select [(ngModel)]="newCategory" name="newCategory" class="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 bg-transparent">
+      <option value="technical">Technical</option>
+      <option value="architecture">Architecture</option>
+      <option value="ai_ml">AI / ML</option>
+      <option value="testing">Testing</option>
+      <option value="dsa">DSA</option>
+    </select>
+    <label class="flex items-center gap-1.5 text-xs text-slate-500 px-2">
+      Target hrs
+      <input type="number" [(ngModel)]="newTargetHours" name="newTargetHours" min="1" max="10000" class="w-20 rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-2 text-sm bg-transparent" />
+    </label>
+    <button type="submit" class="rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-5 py-2 font-medium hover:opacity-90 transition">Add Skill</button>
   </form>
 
   <ul class="grid grid-cols-1 md:grid-cols-2 gap-3">
     @for (s of skills(); track s.id) {
       <li class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 text-sm shadow-xs space-y-3">
-        <div class="flex items-center justify-between">
+        <div class="flex items-start justify-between gap-2">
           <div>
-            <p class="font-semibold">{{ s.name }}</p>
-            <p class="text-xs text-slate-500">{{ (s.totalMinutesLogged / 60).toFixed(1) }}h / {{ s.targetHours }}h</p>
+            <a [routerLink]="['/learning/skills', s.id]" class="font-semibold hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline">{{ s.name }}</a>
+            <p class="text-xs text-slate-500 mt-0.5 capitalize">{{ s.category }} · {{ (s.totalMinutesLogged / 60).toFixed(1) }}h / {{ s.targetHours }}h</p>
           </div>
-          <button (click)="logSession(s)" class="rounded-lg bg-indigo-600 text-white px-3 py-1.5 text-xs font-medium hover:bg-indigo-500 transition">+60m Session</button>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" (click)="toggleLog(s.id)" class="rounded-lg bg-indigo-600 text-white px-3 py-1.5 text-xs font-medium hover:bg-indigo-500 transition">
+              @if (activeLogSkillId() === s.id) { Cancel } @else { Log Session }
+            </button>
+            <a [routerLink]="['/learning/skills', s.id]" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800">
+              Roadmap →
+            </a>
+          </div>
         </div>
+
         <div class="h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-          <div class="h-full bg-indigo-600 rounded-full" [style.width.%]="(s.totalMinutesLogged / 60 / s.targetHours) * 100"></div>
+          <div class="h-full bg-indigo-600 rounded-full transition-all" [style.width.%]="progressPercent(s)"></div>
         </div>
+
+        @if (activeLogSkillId() === s.id) {
+          <form (ngSubmit)="logSession(s)" class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
+            <input [(ngModel)]="sessionDrafts[s.id].topic" [name]="'topic_' + s.id" placeholder="Topic practiced..." required class="flex-1 min-w-32 rounded-md border border-slate-200 dark:border-slate-700 px-2.5 py-1 bg-transparent" />
+            <input type="number" [(ngModel)]="sessionDrafts[s.id].durationMinutes" [name]="'dur_' + s.id" min="1" max="1440" title="Minutes" class="w-16 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1 bg-transparent" />
+            <span class="text-slate-400">min</span>
+            <button type="submit" class="rounded-md bg-emerald-600 text-white px-3 py-1 font-medium">Save</button>
+          </form>
+        }
       </li>
     }
   </ul>

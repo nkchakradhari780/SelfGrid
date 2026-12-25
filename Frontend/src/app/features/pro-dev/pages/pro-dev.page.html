@@ -1,27 +1,193 @@
-<div class="max-w-4xl mx-auto space-y-6">
-  <div>
-    <h1 class="text-2xl font-bold">Professional Development</h1>
-    <p class="text-sm text-slate-500 mt-0.5">Log English, speaking, writing, and mock interview practice.</p>
+<div class="max-w-5xl mx-auto space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold">Communication &amp; Career Practice</h1>
+      <p class="text-sm text-slate-500 mt-0.5">Track speaking, writing, mock interviews, and vocabulary recall against your daily target.</p>
+    </div>
+    <div class="inline-flex rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-1 text-xs">
+      <button type="button" (click)="activeTab.set('practice')" [class]="activeTab() === 'practice' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 rounded-lg px-3 py-1.5 font-medium' : 'px-3 py-1.5 text-slate-500'">Practice Log</button>
+      <button type="button" (click)="activeTab.set('interview')" [class]="activeTab() === 'interview' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 rounded-lg px-3 py-1.5 font-medium' : 'px-3 py-1.5 text-slate-500'">Mock Interview</button>
+      <button type="button" (click)="activeTab.set('vocabulary')" [class]="activeTab() === 'vocabulary' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 rounded-lg px-3 py-1.5 font-medium' : 'px-3 py-1.5 text-slate-500'">Vocabulary ({{ vocabCards().length }})</button>
+    </div>
   </div>
 
-  <form (ngSubmit)="log()" class="flex flex-wrap gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2 shadow-xs">
-    <select [(ngModel)]="practiceType" name="practiceType" class="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm bg-transparent">
-      <option value="communication">Communication</option>
-      <option value="speaking">Speaking</option>
-      <option value="writing">Writing</option>
-      <option value="mock_interview">Mock Interview</option>
-    </select>
-    <input [(ngModel)]="topic" name="topic" placeholder="Topic..." required class="flex-1 bg-transparent px-3 py-2 text-sm focus:outline-none" />
-    <input type="number" [(ngModel)]="durationMinutes" name="durationMinutes" class="w-24 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm bg-transparent" />
-    <button type="submit" class="rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-5 py-2 text-sm font-medium">Log Practice</button>
-  </form>
+  @if (error()) {
+    <div class="rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/30 px-4 py-2.5 text-sm text-rose-700 dark:text-rose-300">
+      {{ error() }}
+    </div>
+  }
+  @if (statusMsg()) {
+    <div class="rounded-xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50 dark:bg-emerald-950/30 px-4 py-2.5 text-sm text-emerald-700 dark:text-emerald-300">
+      {{ statusMsg() }}
+    </div>
+  }
 
-  <ul class="space-y-2.5">
-    @for (s of sessions(); track s.id) {
-      <li class="flex items-center justify-between rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 text-sm shadow-xs">
-        <span><span class="font-semibold">{{ s.topic }}</span> <span class="ml-2 text-xs text-slate-500">{{ s.practiceType }}</span></span>
-        <span class="text-xs font-medium">{{ s.durationMinutes }}m</span>
-      </li>
-    }
-  </ul>
+  @if (summary(); as s) {
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+      <div class="md:col-span-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs space-y-2">
+        <div class="flex items-center justify-between text-xs">
+          <span class="text-slate-500">Today vs Daily Target</span>
+          <span class="font-semibold">{{ s.todayMinutes }}m / {{ s.configuredDailyTargetMinutes ?? 30 }}m ({{ dailyProgressPercent() }}%)</span>
+        </div>
+        <div class="h-2 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+          <div class="h-full bg-indigo-600 rounded-full transition-all" [style.width.%]="dailyProgressPercent()"></div>
+        </div>
+        <form (ngSubmit)="saveDailyTarget()" class="flex items-center gap-2 pt-1 text-xs">
+          <span class="text-slate-400">Daily target (min):</span>
+          <input type="number" [(ngModel)]="dailyTargetInput" name="dailyTargetInput" min="1" max="480" class="w-16 rounded border border-slate-200 dark:border-slate-700 px-2 py-0.5 bg-transparent" />
+          <button type="submit" class="rounded border border-slate-300 dark:border-slate-700 px-2 py-0.5 font-medium hover:bg-slate-50 dark:hover:bg-slate-800">Set Target</button>
+        </form>
+      </div>
+      <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs">
+        <p class="text-xs text-slate-500">Last 7 Days</p>
+        <p class="text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">{{ s.weeklyMinutes }} min</p>
+      </div>
+      <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs">
+        <p class="text-xs text-slate-500">Avg Self Rating</p>
+        <p class="text-xl font-bold mt-1">{{ s.averageSelfRating ? s.averageSelfRating + ' / 5' : '—' }}</p>
+      </div>
+    </div>
+  }
+
+  @if (activeTab() === 'practice') {
+    <form (ngSubmit)="log()" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs space-y-3 text-sm">
+      <div class="flex flex-wrap gap-2">
+        <select [(ngModel)]="practiceType" name="practiceType" class="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 bg-transparent">
+          <option value="communication">Communication</option>
+          <option value="speaking">Speaking</option>
+          <option value="writing">Writing</option>
+          <option value="mock_interview">Mock Interview</option>
+          <option value="vocabulary">Vocabulary</option>
+          <option value="networking">Networking</option>
+        </select>
+        <input [(ngModel)]="topic" name="topic" placeholder="Practice topic or drill..." required class="flex-1 min-w-48 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 bg-transparent" />
+        <input type="number" [(ngModel)]="durationMinutes" name="durationMinutes" min="1" max="480" title="Duration minutes" class="w-24 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 bg-transparent" />
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex items-center gap-1.5">
+          <span class="text-slate-500 mr-1">Self Rating:</span>
+          @for (n of scale; track n) {
+            <button type="button" (click)="selfRating = selfRating === n ? null : n"
+                    class="h-7 w-7 rounded-md border font-medium transition"
+                    [class.bg-indigo-600]="selfRating === n" [class.text-white]="selfRating === n" [class.border-indigo-600]="selfRating === n"
+                    [class.border-slate-200]="selfRating !== n" [class.dark:border-slate-700]="selfRating !== n">
+              {{ n }}
+            </button>
+          }
+        </div>
+        <button type="submit" class="rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-5 py-2 text-xs font-medium">Log Practice</button>
+      </div>
+
+      <textarea [(ngModel)]="notes" name="notes" rows="2" placeholder="Feedback notes, takeaways, phrases to reuse..." class="w-full rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs bg-transparent"></textarea>
+    </form>
+
+    <div class="flex items-center justify-between">
+      <h2 class="text-base font-semibold">Practice History</h2>
+      <select [(ngModel)]="filterType" name="filterType" (change)="load()" class="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs">
+        <option value="">All types</option>
+        <option value="communication">Communication</option>
+        <option value="speaking">Speaking</option>
+        <option value="writing">Writing</option>
+        <option value="mock_interview">Mock Interview</option>
+        <option value="vocabulary">Vocabulary</option>
+        <option value="networking">Networking</option>
+      </select>
+    </div>
+
+    <ul class="space-y-2.5">
+      @for (s of sessions(); track s.id) {
+        <li class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 text-sm shadow-xs space-y-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="font-semibold">{{ s.topic }}</span>
+              <span class="ml-2 rounded bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[11px] capitalize text-slate-500">{{ s.practiceType.replace('_', ' ') }}</span>
+            </div>
+            <div class="flex items-center gap-2 text-xs">
+              @if (s.selfRating) {
+                <span class="rounded-full bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 px-2 py-0.5 font-medium">Rating {{ s.selfRating }}/5</span>
+              }
+              <span class="font-semibold">{{ s.durationMinutes }}m</span>
+              <span class="text-slate-400">{{ s.occurredAtUtc.slice(0, 10) }}</span>
+            </div>
+          </div>
+          @if (s.notes) {
+            <p class="text-xs text-slate-500 whitespace-pre-line">{{ s.notes }}</p>
+          }
+        </li>
+      }
+    </ul>
+  } @else if (activeTab() === 'interview') {
+    <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-semibold">Timed Mock Interview Studio</h2>
+          <p class="text-xs text-slate-500">Pick a prompt, run the response timer, draft your answer, and record a session.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="font-mono text-lg font-bold">{{ formatTimer(timerSeconds()) }}</span>
+          @if (timerRunning()) {
+            <button type="button" (click)="stopTimer()" class="rounded-lg border border-amber-400 text-amber-600 px-3 py-1 text-xs font-medium">Pause</button>
+          } @else {
+            <button type="button" (click)="startTimer()" class="rounded-lg bg-indigo-600 text-white px-3 py-1 text-xs font-medium">Start Timer</button>
+          }
+        </div>
+      </div>
+
+      <select [(ngModel)]="selectedPrompt" name="selectedPrompt" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs bg-transparent">
+        @for (p of interviewPrompts; track p) {
+          <option [value]="p">{{ p }}</option>
+        }
+      </select>
+
+      <textarea [(ngModel)]="interviewAnswer" name="interviewAnswer" rows="5" placeholder="Draft or outline your structured response (STAR / Architecture tradeoffs)..." class="w-full rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm bg-transparent"></textarea>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex items-center gap-1.5">
+          <span class="text-slate-500 mr-1">Confidence Rating:</span>
+          @for (n of scale; track n) {
+            <button type="button" (click)="interviewRating = n"
+                    class="h-7 w-7 rounded-md border font-medium"
+                    [class.bg-indigo-600]="interviewRating === n" [class.text-white]="interviewRating === n"
+                    [class.border-slate-200]="interviewRating !== n" [class.dark:border-slate-700]="interviewRating !== n">
+              {{ n }}
+            </button>
+          }
+        </div>
+        <button type="button" (click)="submitMockInterview()" class="rounded-lg bg-emerald-600 text-white px-4 py-2 font-medium">Save Mock Interview</button>
+      </div>
+    </div>
+  } @else {
+    <div class="space-y-4">
+      <form (ngSubmit)="addVocabCard()" class="flex flex-wrap gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 shadow-xs text-xs">
+        <input [(ngModel)]="vocabTerm" name="vocabTerm" placeholder="Word or phrase..." required class="w-48 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 bg-transparent" />
+        <input [(ngModel)]="vocabMeaning" name="vocabMeaning" placeholder="Definition & example sentence..." required class="flex-1 min-w-52 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 bg-transparent" />
+        <button type="submit" class="rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-4 py-2 font-medium">Add Card</button>
+      </form>
+
+      @if (vocabCards().length === 0) {
+        <p class="text-xs text-slate-500 text-center py-6">No vocabulary cards yet. Add a word or phrase above to practice recall.</p>
+      } @else {
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          @for (c of vocabCards(); track c.id) {
+            <li class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs space-y-3 text-sm">
+              <div class="flex items-center justify-between">
+                <p class="font-bold">{{ c.title }}</p>
+                <button type="button" (click)="toggleReveal(c.id)" class="text-xs text-indigo-600 dark:text-indigo-400 hover:underline">
+                  @if (revealedIds()[c.id]) { Hide meaning } @else { Reveal meaning }
+                </button>
+              </div>
+              @if (revealedIds()[c.id]) {
+                <p class="text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/60 rounded-lg p-3 whitespace-pre-line">{{ c.content }}</p>
+                <div class="flex gap-2 text-xs">
+                  <button type="button" (click)="recordRecall(c, true)" class="rounded-md bg-emerald-600 text-white px-3 py-1 font-medium">Got it (+5m)</button>
+                  <button type="button" (click)="recordRecall(c, false)" class="rounded-md border border-amber-400 text-amber-600 px-3 py-1 font-medium">Needs review (+5m)</button>
+                </div>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  }
 </div>

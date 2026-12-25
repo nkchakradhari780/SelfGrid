@@ -11,8 +11,17 @@ public sealed record LogPracticeRequest(
     [MaxLength(2000)] string? Notes = null,
     DateTimeOffset? OccurredAtUtc = null);
 
+public sealed record ProDevSummaryDto(
+    DateOnly Date,
+    int TodayMinutes,
+    int WeeklyMinutes,
+    int? ConfiguredDailyTargetMinutes,
+    double? AverageSelfRating,
+    int TotalSessions);
+
 public interface IProDevService
 {
-    Task<IReadOnlyList<PracticeSession>> ListAsync(Guid ownerId, CancellationToken ct);
+    Task<IReadOnlyList<PracticeSession>> ListAsync(Guid ownerId, string? practiceType, CancellationToken ct);
+    Task<ProDevSummaryDto> GetSummaryAsync(Guid ownerId, DateOnly date, CancellationToken ct);
     Task<PracticeSession> LogAsync(Guid ownerId, LogPracticeRequest request, CancellationToken ct);
 }

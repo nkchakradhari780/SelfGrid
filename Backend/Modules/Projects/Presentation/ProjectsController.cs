@@ -23,13 +23,30 @@ public sealed class ProjectsController(IProjectService projectService, ICurrentU
     public async Task<ActionResult<Project>> Create([FromBody] CreateProjectRequest request, CancellationToken ct) =>
         Ok(await projectService.CreateAsync(currentUser.GetRequiredUserId(), request, ct));
 
+    [HttpPatch("{projectId:guid}/status")]
+    public async Task<ActionResult<Project>> UpdateStatus(
+        Guid projectId, [FromQuery] string status, CancellationToken ct) =>
+        Ok(await projectService.UpdateStatusAsync(currentUser.GetRequiredUserId(), projectId, status, ct));
+
+    [HttpGet("ideas")]
+    public async Task<ActionResult<IReadOnlyList<ProjectIdea>>> ListIdeas(CancellationToken ct) =>
+        Ok(await projectService.ListIdeasAsync(currentUser.GetRequiredUserId(), ct));
+
     [HttpPost("ideas")]
     public async Task<ActionResult<ProjectIdea>> CreateIdea([FromBody] CreateProjectIdeaRequest request, CancellationToken ct) =>
         Ok(await projectService.CreateIdeaAsync(currentUser.GetRequiredUserId(), request, ct));
 
+    [HttpPost("ideas/{ideaId:guid}/promote")]
+    public async Task<ActionResult<Project>> PromoteIdea(Guid ideaId, CancellationToken ct) =>
+        Ok(await projectService.PromoteIdeaAsync(currentUser.GetRequiredUserId(), ideaId, ct));
+
     [HttpPost("{projectId:guid}/milestones")]
     public async Task<ActionResult<ProjectMilestone>> AddMilestone(Guid projectId, [FromBody] CreateProjectMilestoneRequest request, CancellationToken ct) =>
         Ok(await projectService.AddMilestoneAsync(currentUser.GetRequiredUserId(), projectId, request, ct));
+
+    [HttpPost("{projectId:guid}/milestones/{milestoneId:guid}/accept")]
+    public async Task<ActionResult<ProjectMilestone>> AcceptMilestone(Guid projectId, Guid milestoneId, CancellationToken ct) =>
+        Ok(await projectService.AcceptMilestoneAsync(currentUser.GetRequiredUserId(), projectId, milestoneId, ct));
 
     [HttpPost("{projectId:guid}/work-sessions")]
     public async Task<ActionResult<ProjectWorkSession>> LogWork(Guid projectId, [FromBody] LogProjectWorkRequest request, CancellationToken ct) =>

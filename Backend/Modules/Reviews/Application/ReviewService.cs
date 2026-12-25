@@ -104,6 +104,19 @@ public sealed class ReviewService(AppDbContext db) : IReviewService
         return revised;
     }
 
+    public async Task<IReadOnlyList<ImprovementAction>> ListActionsAsync(
+        Guid ownerId, Guid? reviewId, string? status, CancellationToken ct)
+    {
+        var query = db.ImprovementActions.Where(a => a.OwnerId == ownerId);
+        if (reviewId.HasValue) query = query.Where(a => a.ReviewId == reviewId.Value);
+        if (!string.IsNullOrWhiteSpace(status))
+        {
+            var s = status.Trim().ToLowerInvariant();
+            query = query.Where(a => a.Status == s);
+        }
+        return await query.OrderByDescending(a => a.CreatedAtUtc).ToListAsync(ct);
+    }
+
     public async Task<ImprovementAction> CreateActionAsync(
         Guid ownerId, CreateImprovementActionRequest request, CancellationToken ct)
     {

@@ -32,6 +32,7 @@ public interface IReviewService
     Task<PeriodReview> UpdateDraftAsync(Guid ownerId, Guid reviewId, UpdateReviewRequest request, CancellationToken ct);
     Task<PeriodReview> FinalizeAsync(Guid ownerId, Guid reviewId, CancellationToken ct);
     Task<PeriodReview> ReviseAsync(Guid ownerId, Guid reviewId, CancellationToken ct);
+    Task<IReadOnlyList<ImprovementAction>> ListActionsAsync(Guid ownerId, Guid? reviewId, string? status, CancellationToken ct);
     Task<ImprovementAction> CreateActionAsync(Guid ownerId, CreateImprovementActionRequest request, CancellationToken ct);
     Task<ImprovementAction> UpdateActionAsync(Guid ownerId, Guid actionId, UpdateImprovementActionRequest request, CancellationToken ct);
 }

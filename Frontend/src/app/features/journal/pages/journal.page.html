@@ -1,18 +1,131 @@
 <div class="max-w-4xl mx-auto space-y-6">
   <div>
     <h1 class="text-2xl font-bold">Private Journal</h1>
-    <p class="text-sm text-slate-500 mt-0.5">Private daily reflections (never exposed on public or shared timelines).</p>
+    <p class="text-sm text-slate-500 mt-0.5">Structured daily reflections, mood &amp; energy check-ins (private entries are hidden from general timelines).</p>
   </div>
-  <form (ngSubmit)="save()" class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs space-y-3">
-    <textarea [(ngModel)]="content" name="content" rows="4" placeholder="Write your daily reflection..." required class="w-full rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm bg-transparent focus:outline-none"></textarea>
+
+  @if (error()) {
+    <div class="rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/30 px-4 py-2.5 text-sm text-rose-700 dark:text-rose-300">
+      {{ error() }}
+    </div>
+  }
+
+  <form (ngSubmit)="save()" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div class="flex flex-wrap items-center gap-2">
+        <input type="date" [(ngModel)]="localDate" name="localDate" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent" />
+        <select [(ngModel)]="periodType" name="periodType" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent">
+          <option value="daily">Daily</option>
+          <option value="weekly">Weekly</option>
+          <option value="monthly">Monthly</option>
+        </select>
+        <label class="flex items-center gap-1.5 px-2 text-slate-600 dark:text-slate-300">
+          <input type="checkbox" [(ngModel)]="isPrivate" name="isPrivate" />
+          Private entry
+        </label>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-4">
+        <div class="flex items-center gap-1">
+          <span class="text-slate-500 mr-1">Mood:</span>
+          @for (n of scale; track n) {
+            <button type="button" (click)="moodScore = moodScore === n ? null : n"
+                    class="h-6 w-6 rounded-md border text-[11px] font-medium transition"
+                    [class.bg-indigo-600]="moodScore === n" [class.text-white]="moodScore === n" [class.border-indigo-600]="moodScore === n"
+                    [class.border-slate-200]="moodScore !== n" [class.dark:border-slate-700]="moodScore !== n">
+              {{ n }}
+            </button>
+          }
+        </div>
+        <div class="flex items-center gap-1">
+          <span class="text-slate-500 mr-1">Energy:</span>
+          @for (n of scale; track n) {
+            <button type="button" (click)="energyScore = energyScore === n ? null : n"
+                    class="h-6 w-6 rounded-md border text-[11px] font-medium transition"
+                    [class.bg-emerald-600]="energyScore === n" [class.text-white]="energyScore === n" [class.border-emerald-600]="energyScore === n"
+                    [class.border-slate-200]="energyScore !== n" [class.dark:border-slate-700]="energyScore !== n">
+              {{ n }}
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+      <div>
+        <label class="block text-slate-500 mb-1">Wins</label>
+        <textarea [(ngModel)]="wins" name="wins" rows="2" placeholder="What went well today?" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 bg-transparent focus:outline-none"></textarea>
+      </div>
+      <div>
+        <label class="block text-slate-500 mb-1">Challenges</label>
+        <textarea [(ngModel)]="challenges" name="challenges" rows="2" placeholder="Blockers or lessons..." class="w-full rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 bg-transparent focus:outline-none"></textarea>
+      </div>
+      <div>
+        <label class="block text-slate-500 mb-1">Gratitude / Focus</label>
+        <textarea [(ngModel)]="gratitude" name="gratitude" rows="2" placeholder="Appreciated or tomorrow's priority..." class="w-full rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 bg-transparent focus:outline-none"></textarea>
+      </div>
+    </div>
+
+    <textarea [(ngModel)]="content" name="content" rows="3" placeholder="Free-form reflection notes..." class="w-full rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm bg-transparent focus:outline-none"></textarea>
     <button type="submit" class="rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-5 py-2 text-sm font-medium">Save Entry</button>
   </form>
-  <ul class="space-y-3">
-    @for (e of entries(); track e.id) {
-      <li class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 text-sm shadow-xs space-y-1.5">
-        <p class="text-xs font-medium text-slate-400">{{ e.localDate }} · {{ e.periodType }}</p>
-        <p class="leading-relaxed">{{ e.content }}</p>
-      </li>
+
+  <form (ngSubmit)="load()" class="flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 text-xs">
+    <div>
+      <label class="block text-slate-500 mb-1">From</label>
+      <input type="date" [(ngModel)]="filterFrom" name="filterFrom" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent" />
+    </div>
+    <div>
+      <label class="block text-slate-500 mb-1">To</label>
+      <input type="date" [(ngModel)]="filterTo" name="filterTo" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent" />
+    </div>
+    <div>
+      <label class="block text-slate-500 mb-1">Period</label>
+      <select [(ngModel)]="filterPeriod" name="filterPeriod" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent">
+        <option value="">All</option>
+        <option value="daily">Daily</option>
+        <option value="weekly">Weekly</option>
+        <option value="monthly">Monthly</option>
+      </select>
+    </div>
+    <div class="flex-1 min-w-40">
+      <label class="block text-slate-500 mb-1">Search</label>
+      <input [(ngModel)]="filterQuery" name="filterQuery" placeholder="Search reflections..." class="w-full rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent" />
+    </div>
+    <button type="submit" class="rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-4 py-1.5 font-medium">Filter</button>
+    @if (filterFrom || filterTo || filterPeriod || filterQuery) {
+      <button type="button" (click)="clearFilters()" class="text-slate-500 hover:underline px-2 py-1.5">Clear</button>
     }
-  </ul>
+  </form>
+
+  @if (entries().length === 0) {
+    <div class="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center text-sm text-slate-500">
+      No matching journal entries yet.
+    </div>
+  } @else {
+    <ul class="space-y-3">
+      @for (e of entries(); track e.id) {
+        <li class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 text-sm shadow-xs space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2">
+              <span class="font-semibold text-slate-600 dark:text-slate-300">{{ e.localDate }}</span>
+              <span class="rounded bg-slate-100 dark:bg-slate-800 px-2 py-0.5 capitalize text-slate-500">{{ e.periodType }}</span>
+              @if (e.isPrivate) {
+                <span class="rounded bg-amber-100 dark:bg-amber-900/30 px-2 py-0.5 text-amber-700 dark:text-amber-300">Private</span>
+              }
+            </div>
+            <div class="flex items-center gap-2">
+              @if (e.moodScore) {
+                <span class="rounded-full bg-indigo-50 dark:bg-indigo-950/40 px-2.5 py-0.5 text-indigo-700 dark:text-indigo-300">Mood {{ e.moodScore }}/5</span>
+              }
+              @if (e.energyScore) {
+                <span class="rounded-full bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-0.5 text-emerald-700 dark:text-emerald-300">Energy {{ e.energyScore }}/5</span>
+              }
+            </div>
+          </div>
+          <p class="leading-relaxed whitespace-pre-line">{{ e.content }}</p>
+        </li>
+      }
+    </ul>
+  }
 </div>

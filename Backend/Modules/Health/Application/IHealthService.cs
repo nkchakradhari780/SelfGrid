@@ -24,8 +24,19 @@ public sealed record LogWaterRequest(
     [Range(50, 5000)] int Milliliters,
     DateOnly LocalDate);
 
+public sealed record HealthSummaryDto(
+    DateOnly Date,
+    int TotalWaterMl,
+    int TotalWorkoutMinutes,
+    int TotalSleepMinutes,
+    IReadOnlyList<WorkoutLog> Workouts,
+    IReadOnlyList<SleepLog> SleepLogs,
+    IReadOnlyList<MealLog> Meals,
+    IReadOnlyList<WaterLog> WaterLogs);
+
 public interface IHealthService
 {
+    Task<HealthSummaryDto> GetSummaryAsync(Guid ownerId, DateOnly date, CancellationToken ct);
     Task<WorkoutLog> LogWorkoutAsync(Guid ownerId, LogWorkoutRequest request, CancellationToken ct);
     Task<SleepLog> LogSleepAsync(Guid ownerId, LogSleepRequest request, CancellationToken ct);
     Task<MealLog> LogMealAsync(Guid ownerId, LogMealRequest request, CancellationToken ct);

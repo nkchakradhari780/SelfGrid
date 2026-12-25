@@ -1,19 +1,111 @@
 <div class="max-w-4xl mx-auto space-y-6">
-  <div class="flex items-center justify-between">
+  <div class="flex flex-wrap items-center justify-between gap-3">
     <div>
       <h1 class="text-2xl font-bold">Account &amp; Audit</h1>
-      <p class="text-sm text-slate-500 mt-0.5">Review security audit logs and request data exports.</p>
+      <p class="text-sm text-slate-500 mt-0.5">Manage active sessions, password, feature flags, audit logs, and data export.</p>
     </div>
-    <button (click)="requestExport()" class="rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-4 py-2 text-sm font-medium hover:opacity-90 transition">
-      Request Data Export
-    </button>
+    <div class="flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-1 text-xs">
+      <button type="button" (click)="activeTab.set('security')" [class.bg-slate-900]="activeTab() === 'security'" [class.text-white]="activeTab() === 'security'" [class.dark:bg-white]="activeTab() === 'security'" [class.dark:text-slate-900]="activeTab() === 'security'" class="rounded-lg px-3 py-1.5 font-medium transition">Security &amp; Account</button>
+      <button type="button" (click)="activeTab.set('flags')" [class.bg-slate-900]="activeTab() === 'flags'" [class.text-white]="activeTab() === 'flags'" [class.dark:bg-white]="activeTab() === 'flags'" [class.dark:text-slate-900]="activeTab() === 'flags'" class="rounded-lg px-3 py-1.5 font-medium transition">Feature Flags</button>
+      <button type="button" (click)="activeTab.set('audit')" [class.bg-slate-900]="activeTab() === 'audit'" [class.text-white]="activeTab() === 'audit'" [class.dark:bg-white]="activeTab() === 'audit'" [class.dark:text-slate-900]="activeTab() === 'audit'" class="rounded-lg px-3 py-1.5 font-medium transition">Audit &amp; Export</button>
+    </div>
   </div>
-  <ul class="space-y-2 text-sm">
-    @for (a of logs(); track a.id) {
-      <li class="flex items-center justify-between rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 shadow-xs">
-        <span class="font-medium">{{ a.action }} <span class="text-xs text-slate-500">({{ a.resourceType }})</span></span>
-        <span class="text-xs text-slate-400">{{ a.occurredAtUtc }}</span>
-      </li>
-    }
-  </ul>
+
+  @if (error()) {
+    <div class="rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/30 px-4 py-2.5 text-sm text-rose-700 dark:text-rose-300">
+      {{ error() }}
+    </div>
+  }
+  @if (statusMsg()) {
+    <div class="rounded-xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50 dark:bg-emerald-950/30 px-4 py-2.5 text-sm text-emerald-700 dark:text-emerald-300">
+      {{ statusMsg() }}
+    </div>
+  }
+
+  @if (activeTab() === 'security') {
+    <div class="space-y-6">
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs space-y-3">
+        <h2 class="text-base font-semibold">Active Sessions &amp; Devices</h2>
+        <ul class="space-y-2 text-xs">
+          @for (s of sessions(); track s.id) {
+            <li class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-100 dark:border-slate-800 px-4 py-3">
+              <div>
+                <p class="font-semibold text-sm">{{ s.deviceName || 'Web Session' }}</p>
+                <p class="text-slate-500">IP: {{ s.ipAddress || 'Unknown' }} · Created {{ s.createdAtUtc.slice(0, 10) }} · Expires {{ s.expiresAtUtc.slice(0, 10) }}</p>
+              </div>
+              @if (s.isRevoked) {
+                <span class="rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 text-slate-500">Revoked</span>
+              } @else {
+                <button type="button" (click)="revokeSession(s.id)" class="rounded-lg border border-rose-300 dark:border-rose-800 text-rose-600 dark:text-rose-400 px-3 py-1 font-medium hover:bg-rose-50 dark:hover:bg-rose-950/30">Revoke</button>
+              }
+            </li>
+          }
+        </ul>
+      </div>
+
+      <form (ngSubmit)="changePassword()" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs space-y-3 text-sm">
+        <h2 class="text-base font-semibold">Change Password</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <input type="password" [(ngModel)]="currentPassword" name="currentPassword" placeholder="Current password" required class="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 bg-transparent" />
+          <input type="password" [(ngModel)]="newPassword" name="newPassword" placeholder="New password (8+ chars)" required class="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 bg-transparent" />
+          <input type="password" [(ngModel)]="confirmNewPassword" name="confirmNewPassword" placeholder="Confirm new password" required class="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 bg-transparent" />
+        </div>
+        <button type="submit" class="rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-4 py-2 text-xs font-medium">Update Password</button>
+      </form>
+
+      <div class="rounded-2xl border border-rose-200 dark:border-rose-900/50 bg-rose-50/50 dark:bg-rose-950/20 p-5 space-y-3 text-sm">
+        <h2 class="text-base font-semibold text-rose-700 dark:text-rose-400">Delete Account</h2>
+        <p class="text-xs text-slate-600 dark:text-slate-400">Permanently deactivate and delete your account and active sessions. Type <strong>DELETE</strong> to confirm.</p>
+        <div class="flex flex-wrap gap-2">
+          <input [(ngModel)]="deleteConfirmText" name="deleteConfirmText" placeholder="Type DELETE" class="w-44 rounded-lg border border-rose-300 dark:border-rose-800 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs" />
+          <button type="button" (click)="deleteAccount()" class="rounded-lg bg-rose-600 text-white px-4 py-1.5 text-xs font-medium hover:bg-rose-700">Delete My Account</button>
+        </div>
+      </div>
+    </div>
+  } @else if (activeTab() === 'flags') {
+    <div class="space-y-4">
+      <form (ngSubmit)="upsertFlag()" class="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 shadow-xs text-sm">
+        <input [(ngModel)]="flagKey" name="flagKey" placeholder="Flag key (e.g. beta_analytics)" required class="flex-1 min-w-44 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 bg-transparent" />
+        <input [(ngModel)]="flagDescription" name="flagDescription" placeholder="Description (optional)" class="flex-1 min-w-44 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 bg-transparent" />
+        <label class="flex items-center gap-1.5 text-xs px-2">
+          <input type="checkbox" [(ngModel)]="flagEnabled" name="flagEnabled" />
+          Enabled
+        </label>
+        <button type="submit" class="rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-4 py-1.5 text-xs font-medium">Save Flag</button>
+      </form>
+      <ul class="space-y-2 text-sm">
+        @for (f of flags(); track f.id) {
+          <li class="flex items-center justify-between rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 shadow-xs">
+            <div>
+              <p class="font-semibold font-mono text-xs">{{ f.key }}</p>
+              @if (f.description) {
+                <p class="text-xs text-slate-500 mt-0.5">{{ f.description }}</p>
+              }
+            </div>
+            <button type="button" (click)="toggleFlag(f)" class="rounded-full px-3 py-1 text-xs font-medium transition"
+                    [class.bg-emerald-100]="f.isEnabled" [class.text-emerald-700]="f.isEnabled"
+                    [class.bg-slate-100]="!f.isEnabled" [class.text-slate-500]="!f.isEnabled">
+              {{ f.isEnabled ? 'Enabled' : 'Disabled' }}
+            </button>
+          </li>
+        }
+      </ul>
+    </div>
+  } @else {
+    <div class="space-y-4">
+      <div class="flex justify-end">
+        <button type="button" (click)="requestExport()" class="rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-4 py-2 text-xs font-medium hover:opacity-90 transition">
+          Request Data Export
+        </button>
+      </div>
+      <ul class="space-y-2 text-sm">
+        @for (a of logs(); track a.id) {
+          <li class="flex items-center justify-between rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 shadow-xs">
+            <span class="font-medium">{{ a.action }} <span class="text-xs text-slate-500">({{ a.resourceType }})</span></span>
+            <span class="text-xs text-slate-400">{{ a.occurredAtUtc }}</span>
+          </li>
+        }
+      </ul>
+    </div>
+  }
 </div>

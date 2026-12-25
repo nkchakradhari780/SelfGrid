@@ -13,6 +13,12 @@ public sealed record CreateJournalEntryRequest(
 
 public interface IJournalService
 {
-    Task<IReadOnlyList<JournalEntry>> ListAsync(Guid ownerId, CancellationToken ct);
+    Task<IReadOnlyList<JournalEntry>> ListAsync(
+        Guid ownerId,
+        DateOnly? from,
+        DateOnly? to,
+        string? query,
+        string? periodType,
+        CancellationToken ct);
     Task<JournalEntry> CreateAsync(Guid ownerId, CreateJournalEntryRequest request, CancellationToken ct);
 }

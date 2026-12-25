@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { API_BASE_URL } from '../../../core/config/api.config';
@@ -21,6 +21,17 @@ interface ProjectDetailDto {
   totalMinutesLogged: number;
 }
 
+interface LinkedTaskDto {
+  id: string;
+  projectId?: string | null;
+  title: string;
+  priority: string;
+  status: string;
+  dueDate?: string | null;
+  estimatedMinutes?: number | null;
+  version: number;
+}
+
 @Component({
   selector: 'app-project-detail-page',
   standalone: true,
@@ -33,11 +44,25 @@ export class ProjectDetailPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
 
   readonly detail = signal<ProjectDetailDto | null>(null);
-  readonly activeTab = signal<'overview' | 'milestones' | 'logs' | 'delivery'>('overview');
+  readonly linkedTasks = signal<LinkedTaskDto[]>([]);
+  readonly activeTab = signal<'overview' | 'tasks' | 'milestones' | 'logs' | 'delivery'>('overview');
+  readonly milestoneProgress = computed(() => {
+    const d = this.detail();
+    if (!d || d.milestones.length === 0) return 0;
+    const accepted = d.milestones.filter((m) => m.isAccepted).length;
+    return Math.round((accepted / d.milestones.length) * 100);
+  });
+
+  taskTitle = '';
+  taskPriority = 'medium';
+  taskDueDate = '';
+  taskMinutes = 30;
 
   milestoneTitle = '';
+  milestoneDate = '';
   workSummary = '';
   workMinutes = 45;
+  workTaskId = '';
   deliverableTitle = '';
   releaseVersion = '';
   riskDescription = '';
@@ -51,17 +76,60 @@ export class ProjectDetailPage implements OnInit {
 
   load(id: string): void {
     this.http.get<ProjectDetailDto>(`${API_BASE_URL}/projects/${id}`).subscribe((res) => this.detail.set(res));
+    this.http.get<LinkedTaskDto[]>(`${API_BASE_URL}/tasks`).subscribe((tasks) => {
+      this.linkedTasks.set(tasks.filter((t) => t.projectId === id));
+    });
+  }
+
+  addLinkedTask(): void {
+    const d = this.detail();
+    if (!d || !this.taskTitle.trim()) return;
+    this.http
+      .post(`${API_BASE_URL}/tasks`, {
+        title: this.taskTitle.trim(),
+        projectId: d.project.id,
+        lifeArea: 'work',
+        priority: this.taskPriority,
+        dueDate: this.taskDueDate || null,
+        estimatedMinutes: this.taskMinutes || 30,
+      })
+      .subscribe(() => {
+        this.taskTitle = '';
+        this.taskDueDate = '';
+        this.load(d.project.id);
+      });
+  }
+
+  toggleTaskComplete(task: LinkedTaskDto): void {
+    const d = this.detail();
+    if (!d) return;
+    const endpoint = task.status === 'completed' ? 'reopen' : 'complete';
+    this.http
+      .post(`${API_BASE_URL}/tasks/${task.id}/${endpoint}?expectedVersion=${task.version}`, {})
+      .subscribe(() => this.load(d.project.id));
   }
 
   addMilestone(): void {
     const d = this.detail();
     if (!d || !this.milestoneTitle.trim()) return;
     this.http
-      .post(`${API_BASE_URL}/projects/${d.project.id}/milestones`, { title: this.milestoneTitle.trim() })
+      .post(`${API_BASE_URL}/projects/${d.project.id}/milestones`, {
+        title: this.milestoneTitle.trim(),
+        targetDate: this.milestoneDate || null,
+      })
       .subscribe(() => {
         this.milestoneTitle = '';
+        this.milestoneDate = '';
         this.load(d.project.id);
       });
+  }
+
+  acceptMilestone(milestoneId: string): void {
+    const d = this.detail();
+    if (!d) return;
+    this.http
+      .post(`${API_BASE_URL}/projects/${d.project.id}/milestones/${milestoneId}/accept`, {})
+      .subscribe(() => this.load(d.project.id));
   }
 
   logWork(): void {
@@ -71,9 +139,11 @@ export class ProjectDetailPage implements OnInit {
       .post(`${API_BASE_URL}/projects/${d.project.id}/work-sessions`, {
         summary: this.workSummary.trim(),
         durationMinutes: this.workMinutes,
+        linkedTaskId: this.workTaskId || null,
       })
       .subscribe(() => {
         this.workSummary = '';
+        this.workTaskId = '';
         this.load(d.project.id);
       });
   }

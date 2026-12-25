@@ -19,6 +19,13 @@ public sealed class FinanceController(IFinanceService financeService, ICurrentUs
     public async Task<ActionResult<FinanceAccount>> CreateAccount([FromBody] CreateAccountRequest request, CancellationToken ct) =>
         Ok(await financeService.CreateAccountAsync(currentUser.GetRequiredUserId(), request, ct));
 
+    [HttpGet("transactions")]
+    public async Task<ActionResult<IReadOnlyList<FinanceTransaction>>> ListTransactions(
+        [FromQuery] int? year = null,
+        [FromQuery] int? month = null,
+        CancellationToken ct = default) =>
+        Ok(await financeService.ListTransactionsAsync(currentUser.GetRequiredUserId(), year, month, ct));
+
     [HttpPost("transactions")]
     public async Task<ActionResult<FinanceTransaction>> RecordTransaction(
         [FromBody] CreateTransactionRequest request, CancellationToken ct) =>
@@ -31,7 +38,35 @@ public sealed class FinanceController(IFinanceService financeService, ICurrentUs
         return Ok(new { transferOut = txOut, transferIn = txIn });
     }
 
+    [HttpGet("budgets")]
+    public async Task<ActionResult<IReadOnlyList<FinanceBudgetProgressDto>>> ListBudgets(
+        [FromQuery] int? year = null,
+        [FromQuery] int? month = null,
+        CancellationToken ct = default)
+    {
+        var now = DateTime.UtcNow;
+        return Ok(await financeService.ListBudgetsAsync(
+            currentUser.GetRequiredUserId(),
+            year ?? now.Year,
+            month ?? now.Month,
+            ct));
+    }
+
     [HttpPost("budgets")]
     public async Task<ActionResult<FinanceBudget>> UpsertBudget([FromBody] UpsertBudgetRequest request, CancellationToken ct) =>
         Ok(await financeService.UpsertBudgetAsync(currentUser.GetRequiredUserId(), request, ct));
+
+    [HttpGet("summary")]
+    public async Task<ActionResult<FinanceSummaryDto>> GetSummary(
+        [FromQuery] int? year = null,
+        [FromQuery] int? month = null,
+        CancellationToken ct = default)
+    {
+        var now = DateTime.UtcNow;
+        return Ok(await financeService.GetSummaryAsync(
+            currentUser.GetRequiredUserId(),
+            year ?? now.Year,
+            month ?? now.Month,
+            ct));
+    }
 }

@@ -30,11 +30,30 @@ public sealed record UpsertBudgetRequest(
     [Range(1, 12)] int Month,
     [Range(0.01, 100000000)] decimal LimitAmount);
 
+public sealed record FinanceBudgetProgressDto(
+    Guid Id,
+    string Category,
+    int Year,
+    int Month,
+    decimal LimitAmount,
+    decimal SpentAmount);
+
+public sealed record FinanceSummaryDto(
+    int Year,
+    int Month,
+    decimal TotalBalance,
+    decimal TotalIncome,
+    decimal TotalExpense,
+    decimal NetCashFlow);
+
 public interface IFinanceService
 {
     Task<IReadOnlyList<FinanceAccount>> ListAccountsAsync(Guid ownerId, CancellationToken ct);
     Task<FinanceAccount> CreateAccountAsync(Guid ownerId, CreateAccountRequest request, CancellationToken ct);
+    Task<IReadOnlyList<FinanceTransaction>> ListTransactionsAsync(Guid ownerId, int? year, int? month, CancellationToken ct);
     Task<FinanceTransaction> RecordTransactionAsync(Guid ownerId, CreateTransactionRequest request, CancellationToken ct);
     Task<(FinanceTransaction Out, FinanceTransaction In)> TransferAsync(Guid ownerId, TransferRequest request, CancellationToken ct);
+    Task<IReadOnlyList<FinanceBudgetProgressDto>> ListBudgetsAsync(Guid ownerId, int year, int month, CancellationToken ct);
     Task<FinanceBudget> UpsertBudgetAsync(Guid ownerId, UpsertBudgetRequest request, CancellationToken ct);
+    Task<FinanceSummaryDto> GetSummaryAsync(Guid ownerId, int year, int month, CancellationToken ct);
 }

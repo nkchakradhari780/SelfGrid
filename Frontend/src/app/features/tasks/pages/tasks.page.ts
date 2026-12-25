@@ -64,6 +64,7 @@ export class TasksPage implements OnInit {
   newPriority = 'medium';
   newDueDate = this.selectedDate.date();
   newEstimatedMinutes: number | null = 30;
+  newGoalId = '';
   newRecurrenceRule = '';
   newChecklistText = '';
 
@@ -156,6 +157,7 @@ export class TasksPage implements OnInit {
         priority: this.newPriority,
         dueDate: this.newDueDate || null,
         estimatedMinutes: this.newEstimatedMinutes,
+        goalId: this.newGoalId || null,
         isRecurring: !!this.newRecurrenceRule,
         recurrenceRule: this.newRecurrenceRule || null,
       })

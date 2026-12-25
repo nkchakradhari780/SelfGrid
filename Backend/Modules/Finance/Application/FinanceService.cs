@@ -149,4 +149,76 @@ public sealed class FinanceService(AppDbContext db, IActivityService activitySer
         await db.SaveChangesAsync(ct);
         return budget;
     }
+
+    public async Task<IReadOnlyList<FinanceTransaction>> ListTransactionsAsync(
+        Guid ownerId, int? year, int? month, CancellationToken ct)
+    {
+        var query = db.FinanceTransactions.Where(t => t.OwnerId == ownerId);
+        if (year.HasValue)
+            query = query.Where(t => t.LocalDate.Year == year.Value);
+        if (month.HasValue)
+            query = query.Where(t => t.LocalDate.Month == month.Value);
+
+        return await query
+            .OrderByDescending(t => t.LocalDate)
+            .ThenByDescending(t => t.CreatedAtUtc)
+            .Take(100)
+            .ToListAsync(ct);
+    }
+
+    public async Task<IReadOnlyList<FinanceBudgetProgressDto>> ListBudgetsAsync(
+        Guid ownerId, int year, int month, CancellationToken ct)
+    {
+        var budgets = await db.FinanceBudgets
+            .Where(b => b.OwnerId == ownerId && b.Year == year && b.Month == month)
+            .OrderBy(b => b.Category)
+            .ToListAsync(ct);
+
+        var expenses = await db.FinanceTransactions
+            .Where(t => t.OwnerId == ownerId
+                        && t.Kind == "expense"
+                        && t.LocalDate.Year == year
+                        && t.LocalDate.Month == month)
+            .ToListAsync(ct);
+
+        var spentByCategory = expenses
+            .GroupBy(t => t.Category.Trim().ToLowerInvariant())
+            .ToDictionary(g => g.Key, g => g.Sum(x => x.Amount));
+
+        return budgets
+            .Select(b => new FinanceBudgetProgressDto(
+                b.Id,
+                b.Category,
+                b.Year,
+                b.Month,
+                b.LimitAmount,
+                spentByCategory.GetValueOrDefault(b.Category.Trim().ToLowerInvariant(), 0m)))
+            .ToList();
+    }
+
+    public async Task<FinanceSummaryDto> GetSummaryAsync(
+        Guid ownerId, int year, int month, CancellationToken ct)
+    {
+        var totalBalance = await db.FinanceAccounts
+            .Where(a => a.OwnerId == ownerId)
+            .SumAsync(a => (decimal?)a.Balance, ct) ?? 0m;
+
+        var monthTxs = await db.FinanceTransactions
+            .Where(t => t.OwnerId == ownerId
+                        && t.LocalDate.Year == year
+                        && t.LocalDate.Month == month
+                        && (t.Kind == "income" || t.Kind == "expense"))
+            .ToListAsync(ct);
+
+        var totalIncome = monthTxs.Where(t => t.Kind == "income").Sum(t => t.Amount);
+        var totalExpense = monthTxs.Where(t => t.Kind == "expense").Sum(t => t.Amount);
+
+        return new FinanceSummaryDto(
+            year,
+            month,
+            totalBalance,
+            totalIncome,
+            totalExpense,
+            totalIncome - totalExpense);
+    }
 }

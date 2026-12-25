@@ -7,12 +7,34 @@ namespace Backend.Modules.Journal.Application;
 
 public sealed class JournalService(AppDbContext db, IActivityService activityService) : IJournalService
 {
-    public async Task<IReadOnlyList<JournalEntry>> ListAsync(Guid ownerId, CancellationToken ct) =>
-        await db.JournalEntries
-            .Where(j => j.OwnerId == ownerId)
+    public async Task<IReadOnlyList<JournalEntry>> ListAsync(
+        Guid ownerId,
+        DateOnly? from,
+        DateOnly? to,
+        string? query,
+        string? periodType,
+        CancellationToken ct)
+    {
+        var q = db.JournalEntries.Where(j => j.OwnerId == ownerId);
+        if (from.HasValue) q = q.Where(j => j.LocalDate >= from.Value);
+        if (to.HasValue) q = q.Where(j => j.LocalDate <= to.Value);
+        if (!string.IsNullOrWhiteSpace(periodType))
+        {
+            var pt = periodType.Trim().ToLowerInvariant();
+            q = q.Where(j => j.PeriodType == pt);
+        }
+        if (!string.IsNullOrWhiteSpace(query))
+        {
+            var term = query.Trim().ToLowerInvariant();
+            q = q.Where(j => j.Content.ToLower().Contains(term));
+        }
+
+        return await q
             .OrderByDescending(j => j.LocalDate)
+            .ThenByDescending(j => j.CreatedAtUtc)
             .Take(50)
             .ToListAsync(ct);
+    }
 
     public async Task<JournalEntry> CreateAsync(Guid ownerId, CreateJournalEntryRequest request, CancellationToken ct)
     {

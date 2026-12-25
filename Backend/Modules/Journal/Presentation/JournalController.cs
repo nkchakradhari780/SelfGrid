@@ -12,8 +12,13 @@ namespace Backend.Modules.Journal.Presentation;
 public sealed class JournalController(IJournalService journalService, ICurrentUser currentUser) : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<JournalEntry>>> List(CancellationToken ct) =>
-        Ok(await journalService.ListAsync(currentUser.GetRequiredUserId(), ct));
+    public async Task<ActionResult<IReadOnlyList<JournalEntry>>> List(
+        [FromQuery] DateOnly? from = null,
+        [FromQuery] DateOnly? to = null,
+        [FromQuery] string? q = null,
+        [FromQuery] string? periodType = null,
+        CancellationToken ct = default) =>
+        Ok(await journalService.ListAsync(currentUser.GetRequiredUserId(), from, to, q, periodType, ct));
 
     [HttpPost]
     public async Task<ActionResult<JournalEntry>> Create([FromBody] CreateJournalEntryRequest request, CancellationToken ct) =>
