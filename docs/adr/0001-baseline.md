@@ -1,0 +1,2 @@
+# ADR 0001 — Proposed baseline
+Accepted from discussion: web only, .NET 10, Angular, PostgreSQL, Redis. Proposed: modular monolith, pgvector, hybrid agent, multi-provider, multi-user personal-first, Hangfire, SignalR, Docker. Rationale: existing expertise, complex domain and low operational overhead. Go remains viable but not selected. Revisit only with measured needs. The project is named SelfGrid. No vendor budget or deployment target selected.
