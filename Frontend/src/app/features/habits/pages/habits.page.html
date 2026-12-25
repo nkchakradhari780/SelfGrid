@@ -1,31 +1,97 @@
-    <div class="max-w-3xl space-y-6">
-      <h1 class="text-2xl font-bold">Habits</h1>
-
-      <form (ngSubmit)="create()" class="flex gap-2">
-        <input
-          [(ngModel)]="newName"
-          name="newName"
-          placeholder="New daily habit..."
-          required
-          class="flex-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm"
-        />
-        <button type="submit" class="rounded-lg bg-slate-900 dark:bg-slate-100 dark:text-slate-900 text-white px-4 py-2 text-sm font-medium">
-          Add
-        </button>
-      </form>
-
-      <ul class="space-y-2">
-        @for (h of habits(); track h.id) {
-          <li class="flex items-center justify-between rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 text-sm">
-            <div>
-              <span class="font-medium">{{ h.name }}</span>
-              <span class="ml-2 text-xs text-slate-500">Streak: {{ h.currentStreak }}d (Best {{ h.longestStreak }}d)</span>
-            </div>
-            <button (click)="logToday(h)" class="rounded border border-emerald-600 text-emerald-700 dark:text-emerald-400 px-2.5 py-1 text-xs">
-              Log Today
-            </button>
-          </li>
-        }
-      </ul>
+<div class="max-w-5xl mx-auto space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight">Habits</h1>
+      <p class="text-sm text-slate-500 mt-0.5">Track daily check-ins, numeric targets, and rest days for {{ selectedDate.date() }}.</p>
     </div>
-  
+
+    <div class="flex items-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs">
+      <button type="button" (click)="selectedDate.prevDay()" class="px-2.5 py-1.5 hover:bg-slate-100 dark:hover:bg-slate-800">‹ Prev</button>
+      <span class="px-3 py-1.5 font-medium border-x border-slate-200 dark:border-slate-700">{{ selectedDate.date() }}</span>
+      <button type="button" (click)="selectedDate.nextDay()" class="px-2.5 py-1.5 hover:bg-slate-100 dark:hover:bg-slate-800">Next ›</button>
+    </div>
+  </div>
+
+  <form (ngSubmit)="create()" class="flex flex-wrap gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5 shadow-xs text-xs">
+    <input [(ngModel)]="newName" name="newName" placeholder="New habit (e.g. Reading, DSA)..." required class="flex-1 min-w-44 bg-transparent px-3 py-1.5 text-sm focus:outline-none" />
+    <select [(ngModel)]="newMetricKind" name="newMetricKind" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent">
+      <option value="boolean">Yes / No</option>
+      <option value="numeric">Numeric (pages/reps)</option>
+      <option value="duration">Duration (minutes)</option>
+    </select>
+    @if (newMetricKind !== 'boolean') {
+      <input type="number" [(ngModel)]="newTargetValue" name="newTargetValue" class="w-20 rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent" />
+      <input [(ngModel)]="newUnit" name="newUnit" placeholder="unit (pages/min)" class="w-28 rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent" />
+    }
+    <select [(ngModel)]="newGoalId" name="newGoalId" aria-label="Link goal" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent">
+      <option value="">No linked goal</option>
+      @for (g of goals(); track g.id) { <option [value]="g.id">{{ g.title }}</option> }
+    </select>
+    <button type="submit" class="rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-4 py-1.5 font-medium">Add Habit</button>
+  </form>
+
+  @if (loading()) {
+    <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 text-sm text-slate-500">Loading habits...</div>
+  } @else if (habits().length === 0) {
+    <div class="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center text-sm text-slate-500">
+      No habits yet. Create one above to start building streaks.
+    </div>
+  } @else {
+    <ul class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      @for (h of habits(); track h.id) {
+        <li class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 text-sm shadow-xs space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <button type="button" (click)="openDetail(h)" class="text-left hover:underline">
+              <p class="font-semibold">{{ h.name }}</p>
+              <p class="text-xs text-slate-500 mt-0.5">
+                {{ h.loggedValue }} / {{ h.targetValue }} {{ h.unit }} · Streak: <span class="font-semibold text-emerald-600">{{ h.currentStreak }}d</span> (Best {{ h.longestStreak }}d)
+              </p>
+            </button>
+            <span class="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 dark:bg-slate-800">{{ h.status }}</span>
+          </div>
+
+          <div class="h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+            <div class="h-full bg-emerald-600 rounded-full transition-all" [style.width.%]="progressPercent(h)"></div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5 text-xs">
+            @if (h.metricKind !== 'boolean' && h.status !== 'completed' && !h.isRestDay) {
+              <button type="button" (click)="increment(h)" class="rounded-md border border-slate-200 dark:border-slate-700 px-2.5 py-1 hover:bg-slate-100 dark:hover:bg-slate-800">+1 {{ h.unit }}</button>
+            }
+            @if (h.status !== 'completed' && !h.isRestDay) {
+              <button type="button" (click)="logValue(h, h.targetValue, false)" class="rounded-md bg-emerald-600 text-white px-2.5 py-1 font-medium hover:bg-emerald-500">Complete</button>
+              <button type="button" (click)="logValue(h, 0, true)" class="rounded-md border border-slate-200 dark:border-slate-700 px-2.5 py-1 text-slate-500">Rest Day</button>
+            } @else {
+              <button type="button" (click)="undo(h)" class="rounded-md border border-slate-200 dark:border-slate-700 px-2.5 py-1 text-slate-500">Undo</button>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</div>
+
+@if (selectedHabit(); as sh) {
+  <div class="fixed inset-0 z-50 flex justify-end bg-slate-950/40" (click)="selectedHabit.set(null)">
+    <div class="w-full max-w-md bg-white dark:bg-slate-900 h-full shadow-xl border-l border-slate-200 dark:border-slate-800 p-6 space-y-4 overflow-y-auto" (click)="$event.stopPropagation()">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-semibold">{{ sh.name }}</h2>
+        <button type="button" (click)="selectedHabit.set(null)" class="rounded-md border border-slate-200 dark:border-slate-700 px-2.5 py-1 text-xs">Close</button>
+      </div>
+      <p class="text-xs text-slate-500">Target: {{ sh.targetValue }} {{ sh.unit }} · Current streak: {{ sh.currentStreak }}d · Longest: {{ sh.longestStreak }}d</p>
+      <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 pt-2">Recent History</h3>
+      @if (history().length === 0) {
+        <p class="text-xs text-slate-500">No logs recorded yet.</p>
+      } @else {
+        <ul class="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+          @for (l of history(); track l.id) {
+            <li class="py-2 flex justify-between">
+              <span>{{ l.localDate }}</span>
+              <span class="font-medium">{{ l.isRestDay ? 'Rest Day' : l.value + ' ' + sh.unit }}</span>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  </div>
+}

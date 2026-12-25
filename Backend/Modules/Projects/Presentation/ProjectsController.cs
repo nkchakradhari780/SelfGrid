@@ -15,6 +15,10 @@ public sealed class ProjectsController(IProjectService projectService, ICurrentU
     public async Task<ActionResult<IReadOnlyList<Project>>> List([FromQuery] string? status, CancellationToken ct) =>
         Ok(await projectService.ListAsync(currentUser.GetRequiredUserId(), status, ct));
 
+    [HttpGet("{projectId:guid}")]
+    public async Task<ActionResult<ProjectDetailDto>> GetById(Guid projectId, CancellationToken ct) =>
+        Ok(await projectService.GetByIdAsync(currentUser.GetRequiredUserId(), projectId, ct));
+
     [HttpPost]
     public async Task<ActionResult<Project>> Create([FromBody] CreateProjectRequest request, CancellationToken ct) =>
         Ok(await projectService.CreateAsync(currentUser.GetRequiredUserId(), request, ct));
@@ -30,4 +34,16 @@ public sealed class ProjectsController(IProjectService projectService, ICurrentU
     [HttpPost("{projectId:guid}/work-sessions")]
     public async Task<ActionResult<ProjectWorkSession>> LogWork(Guid projectId, [FromBody] LogProjectWorkRequest request, CancellationToken ct) =>
         Ok(await projectService.LogWorkAsync(currentUser.GetRequiredUserId(), projectId, request, ct));
+
+    [HttpPost("{projectId:guid}/deliverables")]
+    public async Task<ActionResult<ProjectDeliverable>> AddDeliverable(Guid projectId, [FromBody] CreateDeliverableRequest request, CancellationToken ct) =>
+        Ok(await projectService.AddDeliverableAsync(currentUser.GetRequiredUserId(), projectId, request, ct));
+
+    [HttpPost("{projectId:guid}/releases")]
+    public async Task<ActionResult<ProjectRelease>> AddRelease(Guid projectId, [FromBody] CreateReleaseRequest request, CancellationToken ct) =>
+        Ok(await projectService.AddReleaseAsync(currentUser.GetRequiredUserId(), projectId, request, ct));
+
+    [HttpPost("{projectId:guid}/risks")]
+    public async Task<ActionResult<ProjectRisk>> AddRisk(Guid projectId, [FromBody] CreateRiskRequest request, CancellationToken ct) =>
+        Ok(await projectService.AddRiskAsync(currentUser.GetRequiredUserId(), projectId, request, ct));
 }

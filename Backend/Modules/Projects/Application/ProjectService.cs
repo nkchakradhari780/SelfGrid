@@ -44,6 +44,68 @@ public sealed class ProjectService(
         return await query.OrderByDescending(p => p.CreatedAtUtc).ToListAsync(ct);
     }
 
+    public async Task<ProjectDetailDto> GetByIdAsync(Guid ownerId, Guid projectId, CancellationToken ct)
+    {
+        var project = await db.Projects.FirstOrDefaultAsync(p => p.Id == projectId && p.OwnerId == ownerId, ct)
+                      ?? throw new KeyNotFoundException("Project not found.");
+
+        var milestones = await db.ProjectMilestones.Where(m => m.OwnerId == ownerId && m.ProjectId == projectId).ToListAsync(ct);
+        var sessions = await db.ProjectWorkSessions.Where(s => s.OwnerId == ownerId && s.ProjectId == projectId)
+            .OrderByDescending(s => s.OccurredAtUtc).ToListAsync(ct);
+        var deliverables = await db.ProjectDeliverables.Where(d => d.OwnerId == ownerId && d.ProjectId == projectId).ToListAsync(ct);
+        var releases = await db.ProjectReleases.Where(r => r.OwnerId == ownerId && r.ProjectId == projectId)
+            .OrderByDescending(r => r.ReleasedAtUtc).ToListAsync(ct);
+        var risks = await db.ProjectRisks.Where(r => r.OwnerId == ownerId && r.ProjectId == projectId).ToListAsync(ct);
+        var totalMins = sessions.Sum(s => s.DurationMinutes);
+
+        return new ProjectDetailDto(project, milestones, sessions, deliverables, releases, risks, totalMins);
+    }
+
+    public async Task<ProjectDeliverable> AddDeliverableAsync(
+        Guid ownerId, Guid projectId, CreateDeliverableRequest request, CancellationToken ct)
+    {
+        if (!await db.Projects.AnyAsync(p => p.Id == projectId && p.OwnerId == ownerId, ct))
+            throw new KeyNotFoundException("Project not found.");
+        var item = new ProjectDeliverable { OwnerId = ownerId, ProjectId = projectId, Title = request.Title.Trim() };
+        db.ProjectDeliverables.Add(item);
+        await db.SaveChangesAsync(ct);
+        return item;
+    }
+
+    public async Task<ProjectRelease> AddReleaseAsync(
+        Guid ownerId, Guid projectId, CreateReleaseRequest request, CancellationToken ct)
+    {
+        if (!await db.Projects.AnyAsync(p => p.Id == projectId && p.OwnerId == ownerId, ct))
+            throw new KeyNotFoundException("Project not found.");
+        var item = new ProjectRelease
+        {
+            OwnerId = ownerId,
+            ProjectId = projectId,
+            VersionTag = request.VersionTag.Trim(),
+            Notes = request.Notes?.Trim()
+        };
+        db.ProjectReleases.Add(item);
+        await db.SaveChangesAsync(ct);
+        return item;
+    }
+
+    public async Task<ProjectRisk> AddRiskAsync(
+        Guid ownerId, Guid projectId, CreateRiskRequest request, CancellationToken ct)
+    {
+        if (!await db.Projects.AnyAsync(p => p.Id == projectId && p.OwnerId == ownerId, ct))
+            throw new KeyNotFoundException("Project not found.");
+        var item = new ProjectRisk
+        {
+            OwnerId = ownerId,
+            ProjectId = projectId,
+            Description = request.Description.Trim(),
+            Severity = request.Severity.Trim().ToLowerInvariant()
+        };
+        db.ProjectRisks.Add(item);
+        await db.SaveChangesAsync(ct);
+        return item;
+    }
+
     public async Task<Project> CreateAsync(Guid ownerId, CreateProjectRequest request, CancellationToken ct)
     {
         var project = new Project

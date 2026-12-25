@@ -38,8 +38,44 @@ export interface ActivityDto {
   status: string;
 }
 
+export interface DashboardScheduleBlockDto {
+  id: string;
+  title: string;
+  lifeArea: string;
+  startTime: string;
+  endTime: string;
+}
+
+export interface DashboardTaskDto {
+  id: string;
+  title: string;
+  priority: string;
+  status: string;
+  dueDate?: string;
+  estimatedMinutes?: number;
+  version: number;
+}
+
+export interface DashboardHabitDto {
+  id: string;
+  name: string;
+  targetValue: number;
+  unit: string;
+  currentStreak: number;
+  loggedValue: number;
+  isRestDay: boolean;
+  isCompleted: boolean;
+}
+
 export interface DashboardSummaryDto {
   todayLocalDate: string;
+  timezoneId: string;
+  asOfUtc: string;
+  workStartTime: string;
+  workEndTime: string;
+  commuteMinutes: number;
+  dailyStudyMinutesTarget: number;
+  studyMinutesActual: number;
   totalXp: number;
   level: number;
   openTasksCount: number;
@@ -47,6 +83,9 @@ export interface DashboardSummaryDto {
   activeGoalsCount: number;
   activeProjectsCount: number;
   todayActivityCount: number;
+  scheduleBlocks: DashboardScheduleBlockDto[];
+  tasks: DashboardTaskDto[];
+  habits: DashboardHabitDto[];
   recentActivities: ActivityDto[];
 }
 
@@ -54,8 +93,10 @@ export interface DashboardSummaryDto {
 export class AnalyticsService {
   private readonly http = inject(HttpClient);
 
-  getDashboard(): Observable<DashboardSummaryDto> {
-    return this.http.get<DashboardSummaryDto>(`${API_BASE_URL}/analytics/dashboard`);
+  getDashboard(date?: string): Observable<DashboardSummaryDto> {
+    let params = new HttpParams();
+    if (date) params = params.set('date', date);
+    return this.http.get<DashboardSummaryDto>(`${API_BASE_URL}/analytics/dashboard`, { params });
   }
 
   getContributions(

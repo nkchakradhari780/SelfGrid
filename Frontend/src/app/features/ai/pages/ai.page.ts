@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { API_BASE_URL } from '../../../core/config/api.config';
+import { RefreshBusService } from '../../../core/state/refresh-bus.service';
 
 interface AiConversation {
   id: string;
@@ -17,6 +18,7 @@ interface AiMessage {
 
 interface AiProposal {
   id: string;
+  proposalType: string;
   summary: string;
   diffJson: string;
   status: string;
@@ -31,26 +33,39 @@ interface AiProposal {
 })
 export class AiPage implements OnInit {
   private readonly http = inject(HttpClient);
+  private readonly refreshBus = inject(RefreshBusService);
+
+  readonly conversations = signal<AiConversation[]>([]);
   readonly activeConversation = signal<AiConversation | null>(null);
   readonly messages = signal<AiMessage[]>([]);
-  readonly pendingProposal = signal<AiProposal | null>(null);
+  readonly proposals = signal<AiProposal[]>([]);
   input = '';
 
   ngOnInit(): void {
+    this.loadConversations();
+    this.loadProposals();
+  }
+
+  loadConversations(): void {
     this.http.get<AiConversation[]>(`${API_BASE_URL}/ai/conversations`).subscribe((list) => {
-      if (list.length > 0) {
+      this.conversations.set(list);
+      if (list.length > 0 && !this.activeConversation()) {
         this.selectConversation(list[0]);
-      } else {
+      } else if (list.length === 0) {
         this.newConversation();
       }
     });
   }
 
+  loadProposals(): void {
+    this.http.get<AiProposal[]>(`${API_BASE_URL}/ai/actions`).subscribe((p) => this.proposals.set(p));
+  }
+
   newConversation(): void {
     this.http.post<AiConversation>(`${API_BASE_URL}/ai/conversations`, {}).subscribe((c) => {
+      this.conversations.update((list) => [c, ...list]);
       this.activeConversation.set(c);
       this.messages.set([]);
-      this.pendingProposal.set(null);
     });
   }
 
@@ -71,19 +86,20 @@ export class AiPage implements OnInit {
       )
       .subscribe((res) => {
         this.messages.update((list) => [...list, res.userMessage, res.assistantMessage]);
-        if (res.proposal) this.pendingProposal.set(res.proposal);
+        if (res.proposal) this.loadProposals();
       });
   }
 
   approve(p: AiProposal): void {
-    this.http.post<{ proposal: AiProposal }>(`${API_BASE_URL}/ai/actions/${p.id}/approve`, {}).subscribe((res) => {
-      this.pendingProposal.set(res.proposal);
+    this.http.post<{ proposal: AiProposal }>(`${API_BASE_URL}/ai/actions/${p.id}/approve`, {}).subscribe(() => {
+      this.loadProposals();
+      this.refreshBus.notifyActivityChanged();
     });
   }
 
   reject(p: AiProposal): void {
-    this.http.post<AiProposal>(`${API_BASE_URL}/ai/actions/${p.id}/reject`, {}).subscribe((res) => {
-      this.pendingProposal.set(res);
+    this.http.post<AiProposal>(`${API_BASE_URL}/ai/actions/${p.id}/reject`, {}).subscribe(() => {
+      this.loadProposals();
     });
   }
 }

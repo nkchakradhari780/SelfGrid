@@ -1,17 +1,19 @@
-    <div class="max-w-3xl space-y-6">
-      <div class="flex items-center justify-between">
-        <h1 class="text-2xl font-bold">Account &amp; Audit</h1>
-        <button (click)="requestExport()" class="rounded-lg bg-slate-900 dark:bg-slate-100 dark:text-slate-900 text-white px-4 py-2 text-sm">
-          Request Data Export
-        </button>
-      </div>
-      <ul class="space-y-2 text-sm">
-        @for (a of logs(); track a.id) {
-          <li class="flex items-center justify-between rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-2.5">
-            <span>{{ a.action }} ({{ a.resourceType }})</span>
-            <span class="text-xs text-slate-500">{{ a.occurredAtUtc }}</span>
-          </li>
-        }
-      </ul>
+<div class="max-w-4xl mx-auto space-y-6">
+  <div class="flex items-center justify-between">
+    <div>
+      <h1 class="text-2xl font-bold">Account &amp; Audit</h1>
+      <p class="text-sm text-slate-500 mt-0.5">Review security audit logs and request data exports.</p>
     </div>
-  
+    <button (click)="requestExport()" class="rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-4 py-2 text-sm font-medium hover:opacity-90 transition">
+      Request Data Export
+    </button>
+  </div>
+  <ul class="space-y-2 text-sm">
+    @for (a of logs(); track a.id) {
+      <li class="flex items-center justify-between rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 shadow-xs">
+        <span class="font-medium">{{ a.action }} <span class="text-xs text-slate-500">({{ a.resourceType }})</span></span>
+        <span class="text-xs text-slate-400">{{ a.occurredAtUtc }}</span>
+      </li>
+    }
+  </ul>
+</div>

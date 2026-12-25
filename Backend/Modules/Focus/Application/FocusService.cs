@@ -20,6 +20,9 @@ public sealed class FocusService(AppDbContext db, IActivityService activityServi
             Title = request.Title.Trim(),
             Mode = request.Mode.Trim(),
             LifeArea = request.LifeArea.Trim(),
+            TaskId = request.TaskId,
+            ProjectId = request.ProjectId,
+            SkillId = request.SkillId,
             Status = "running",
             StartedAtUtc = now,
             LastResumedAtUtc = now
@@ -92,6 +95,11 @@ public sealed class FocusService(AppDbContext db, IActivityService activityServi
             .Select(p => p.TimezoneId)
             .FirstOrDefaultAsync(ct) ?? "Asia/Kolkata";
 
+        var links = new List<(string, Guid)>();
+        if (session.TaskId.HasValue) links.Add(("task", session.TaskId.Value));
+        if (session.ProjectId.HasValue) links.Add(("project", session.ProjectId.Value));
+        if (session.SkillId.HasValue) links.Add(("skill", session.SkillId.Value));
+
         await activityService.UpsertAsync(new UpsertActivityCommand(
             OwnerId: ownerId,
             SourceModule: "focus",
@@ -105,7 +113,8 @@ public sealed class FocusService(AppDbContext db, IActivityService activityServi
             OccurredAtUtc: now,
             TimezoneId: tz,
             DurationSeconds: session.AccumulatedActiveSeconds,
-            Status: "completed"), ct);
+            Status: "completed",
+            Links: links), ct);
 
         await db.SaveChangesAsync(ct);
         return session;

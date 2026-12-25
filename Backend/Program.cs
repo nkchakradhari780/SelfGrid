@@ -1,6 +1,7 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Text;
 using Backend.BuildingBlocks.Exceptions;
+using Backend.BuildingBlocks.Outbox;
 using Backend.BuildingBlocks.Security;
 using Backend.Data;
 using Backend.Modules.Administration.Application;
@@ -73,6 +74,7 @@ builder.Services.AddScoped<IJournalService, JournalService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<IReviewService, ReviewService>();
 builder.Services.AddScoped<IAdminService, AdminService>();
+builder.Services.AddHostedService<OutboxProcessorService>();
 
 var jwtSecret = builder.Configuration["Jwt:Secret"] ?? "dev-only-selfgrid-super-secret-signing-key-32-bytes-minimum!";
 var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "SelfGrid";

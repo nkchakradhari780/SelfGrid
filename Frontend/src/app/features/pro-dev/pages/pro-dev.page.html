@@ -1,0 +1,27 @@
+<div class="max-w-4xl mx-auto space-y-6">
+  <div>
+    <h1 class="text-2xl font-bold">Professional Development</h1>
+    <p class="text-sm text-slate-500 mt-0.5">Log English, speaking, writing, and mock interview practice.</p>
+  </div>
+
+  <form (ngSubmit)="log()" class="flex flex-wrap gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2 shadow-xs">
+    <select [(ngModel)]="practiceType" name="practiceType" class="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm bg-transparent">
+      <option value="communication">Communication</option>
+      <option value="speaking">Speaking</option>
+      <option value="writing">Writing</option>
+      <option value="mock_interview">Mock Interview</option>
+    </select>
+    <input [(ngModel)]="topic" name="topic" placeholder="Topic..." required class="flex-1 bg-transparent px-3 py-2 text-sm focus:outline-none" />
+    <input type="number" [(ngModel)]="durationMinutes" name="durationMinutes" class="w-24 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm bg-transparent" />
+    <button type="submit" class="rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-5 py-2 text-sm font-medium">Log Practice</button>
+  </form>
+
+  <ul class="space-y-2.5">
+    @for (s of sessions(); track s.id) {
+      <li class="flex items-center justify-between rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 text-sm shadow-xs">
+        <span><span class="font-semibold">{{ s.topic }}</span> <span class="ml-2 text-xs text-slate-500">{{ s.practiceType }}</span></span>
+        <span class="text-xs font-medium">{{ s.durationMinutes }}m</span>
+      </li>
+    }
+  </ul>
+</div>

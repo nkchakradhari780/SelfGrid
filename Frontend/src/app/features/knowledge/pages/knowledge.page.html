@@ -1,17 +1,41 @@
-    <div class="max-w-3xl space-y-6">
-      <h1 class="text-2xl font-bold">Knowledge &amp; Reading</h1>
-      <form (ngSubmit)="addBook()" class="flex gap-2">
-        <input [(ngModel)]="title" name="title" placeholder="Book title..." required class="flex-1 rounded-lg border px-3 py-2 text-sm bg-transparent" />
-        <input type="number" [(ngModel)]="totalPages" name="totalPages" class="w-28 rounded-lg border px-3 py-2 text-sm bg-transparent" />
-        <button type="submit" class="rounded-lg bg-slate-900 dark:bg-slate-100 dark:text-slate-900 text-white px-4 py-2 text-sm">Add</button>
-      </form>
-      <ul class="space-y-2">
-        @for (b of books(); track b.id) {
-          <li class="flex items-center justify-between rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 text-sm">
-            <span class="font-medium">{{ b.title }}</span>
-            <span class="text-xs text-slate-500">{{ b.pagesRead }} / {{ b.totalPages }} pages</span>
-          </li>
-        }
-      </ul>
-    </div>
-  
+<div class="max-w-4xl mx-auto space-y-6">
+  <div>
+    <h1 class="text-2xl font-bold">Knowledge &amp; Reading</h1>
+    <p class="text-sm text-slate-500 mt-0.5">Track books, pages read, and personal notes.</p>
+  </div>
+  <form (ngSubmit)="addBook()" class="flex gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2 shadow-xs">
+    <input [(ngModel)]="title" name="title" placeholder="Book title..." required class="flex-1 bg-transparent px-3 py-2 text-sm focus:outline-none" />
+    <input type="number" [(ngModel)]="totalPages" name="totalPages" class="w-28 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm bg-transparent" />
+    <button type="submit" class="rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-5 py-2 text-sm font-medium">Add Book</button>
+  </form>
+  <ul class="grid grid-cols-1 md:grid-cols-2 gap-3">
+    @for (b of books(); track b.id) {
+      <li class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 text-sm shadow-xs space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="font-semibold">{{ b.title }}</span>
+          <span class="text-xs text-slate-500">{{ b.pagesRead }} / {{ b.totalPages }}p</span>
+        </div>
+        <div class="h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+          <div class="h-full bg-emerald-600 rounded-full" [style.width.%]="(b.pagesRead / b.totalPages) * 100"></div>
+        </div>
+      </li>
+    }
+  </ul>
+
+  <div class="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-4">
+    <h2 class="text-lg font-semibold">Knowledge Notes</h2>
+    <form (ngSubmit)="addNote()" class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs space-y-2">
+      <input [(ngModel)]="noteTitle" name="noteTitle" placeholder="Note title..." required class="w-full rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm bg-transparent" />
+      <textarea [(ngModel)]="noteContent" name="noteContent" rows="2" placeholder="Note content..." required class="w-full rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm bg-transparent"></textarea>
+      <button type="submit" class="rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-4 py-1.5 text-xs font-medium">Save Note</button>
+    </form>
+    <ul class="space-y-2">
+      @for (n of notes(); track n.id) {
+        <li class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 text-sm shadow-xs">
+          <p class="font-semibold">{{ n.title }}</p>
+          <p class="text-xs text-slate-500 mt-1">{{ n.content }}</p>
+        </li>
+      }
+    </ul>
+  </div>
+</div>

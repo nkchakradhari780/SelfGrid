@@ -1,35 +1,295 @@
-    <div class="max-w-3xl space-y-6">
-      <h1 class="text-2xl font-bold">Tasks</h1>
+<div class="max-w-6xl mx-auto space-y-5">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight">Tasks</h1>
+      <p class="text-sm text-slate-500 mt-0.5">Schedule due dates, manage checkpoints, and link to goals or projects.</p>
+    </div>
 
-      <form (ngSubmit)="create()" class="flex gap-2">
-        <input
-          [(ngModel)]="newTitle"
-          name="newTitle"
-          placeholder="Add a task..."
-          required
-          class="flex-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm"
-        />
-        <button type="submit" class="rounded-lg bg-slate-900 dark:bg-slate-100 dark:text-slate-900 text-white px-4 py-2 text-sm font-medium">
-          Add
+    <div class="flex items-center gap-2 text-xs">
+      <div class="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-0.5">
+        <button type="button" (click)="viewMode.set('list')" [class]="viewMode() === 'list' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 rounded-md px-3 py-1 font-medium' : 'px-3 py-1 text-slate-500'">
+          List
+        </button>
+        <button type="button" (click)="viewMode.set('board')" [class]="viewMode() === 'board' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 rounded-md px-3 py-1 font-medium' : 'px-3 py-1 text-slate-500'">
+          Board
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Task Bar -->
+  <form (ngSubmit)="create()" class="flex flex-wrap gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5 shadow-xs">
+    <input
+      [(ngModel)]="newTitle"
+      name="newTitle"
+      placeholder="Add a new task..."
+      required
+      class="flex-1 min-w-48 bg-transparent px-3 py-1.5 text-sm focus:outline-none"
+    />
+    <select [(ngModel)]="newPriority" name="newPriority" aria-label="Task priority" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs bg-transparent">
+      <option value="low">Low</option>
+      <option value="medium">Medium</option>
+      <option value="high">High</option>
+    </select>
+    <input type="date" [(ngModel)]="newDueDate" name="newDueDate" aria-label="Due date" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs bg-transparent" />
+    <input type="number" [(ngModel)]="newEstimatedMinutes" name="newEstimatedMinutes" placeholder="Est. min" aria-label="Estimated minutes" class="w-20 rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs bg-transparent" />
+    <select [(ngModel)]="newRecurrenceRule" name="newRecurrenceRule" aria-label="Repeat" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs bg-transparent">
+      <option value="">One-time</option>
+      <option value="daily">Daily</option>
+      <option value="weekdays">Weekdays</option>
+      <option value="weekly">Weekly</option>
+    </select>
+    <button type="submit" class="rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-4 py-1.5 text-xs font-medium hover:opacity-90">
+      Add Task
+    </button>
+  </form>
+
+  <!-- Filters -->
+  <div class="flex flex-wrap items-center gap-2 text-xs">
+    <input
+      [ngModel]="searchQuery()"
+      (ngModelChange)="searchQuery.set($event)"
+      placeholder="Filter tasks..."
+      class="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 w-56"
+    />
+    <select
+      [ngModel]="priorityFilter()"
+      (ngModelChange)="priorityFilter.set($event)"
+      aria-label="Filter by priority"
+      class="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5"
+    >
+      <option value="">All priorities</option>
+      <option value="high">High</option>
+      <option value="medium">Medium</option>
+      <option value="low">Low</option>
+    </select>
+  </div>
+
+  @if (loading()) {
+    <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 text-sm text-slate-500">Loading tasks...</div>
+  } @else if (error()) {
+    <div class="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700" role="alert">{{ error() }}</div>
+  } @else if (viewMode() === 'list') {
+    <div class="space-y-5">
+      @if (overdueTasks().length > 0) {
+        <section class="space-y-2">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-rose-600">Overdue ({{ overdueTasks().length }})</h2>
+          <ul class="space-y-2">
+            @for (t of overdueTasks(); track t.id) {
+              <li class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 dark:border-rose-900/50 bg-white dark:bg-slate-900 px-4 py-3 text-sm">
+                <button type="button" (click)="openDetail(t)" class="text-left flex items-center gap-2.5 min-w-0 hover:underline">
+                  <span class="font-medium truncate">{{ t.title }}</span>
+                  <span class="px-2 py-0.5 rounded text-[11px] bg-slate-100 dark:bg-slate-800">{{ t.priority }}</span>
+                  <span class="text-xs text-rose-600">{{ t.dueDate }}</span>
+                </button>
+                <select [ngModel]="t.status" (ngModelChange)="updateStatus(t, $event)" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1 text-xs bg-transparent">
+                  <option value="todo">Not Completed</option>
+                  <option value="in_progress">Partially Completed</option>
+                  <option value="completed">Completed</option>
+                </select>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      <section class="space-y-2">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Today ({{ todayTasks().length }})</h2>
+        @if (todayTasks().length === 0) {
+          <p class="text-xs text-slate-400">No tasks scheduled for today.</p>
+        } @else {
+          <ul class="space-y-2">
+            @for (t of todayTasks(); track t.id) {
+              <li class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 text-sm">
+                <button type="button" (click)="openDetail(t)" class="text-left flex items-center gap-2.5 min-w-0 hover:underline">
+                  <span class="font-medium truncate">{{ t.title }}</span>
+                  <span class="px-2 py-0.5 rounded text-[11px] bg-slate-100 dark:bg-slate-800">{{ t.priority }}</span>
+                  @if (t.estimatedMinutes) { <span class="text-xs text-slate-400">{{ t.estimatedMinutes }}m</span> }
+                </button>
+                <select [ngModel]="t.status" (ngModelChange)="updateStatus(t, $event)" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1 text-xs bg-transparent">
+                  <option value="todo">Not Completed</option>
+                  <option value="in_progress">Partially Completed</option>
+                  <option value="completed">Completed</option>
+                </select>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      @if (upcomingTasks().length > 0 || undatedTasks().length > 0) {
+        <section class="space-y-2">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Upcoming &amp; Backlog</h2>
+          <ul class="space-y-2">
+            @for (t of upcomingTasks().concat(undatedTasks()); track t.id) {
+              <li class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 text-sm">
+                <button type="button" (click)="openDetail(t)" class="text-left flex items-center gap-2.5 min-w-0 hover:underline">
+                  <span class="font-medium truncate">{{ t.title }}</span>
+                  <span class="px-2 py-0.5 rounded text-[11px] bg-slate-100 dark:bg-slate-800">{{ t.priority }}</span>
+                  @if (t.dueDate) { <span class="text-xs text-slate-400">{{ t.dueDate }}</span> }
+                </button>
+                <select [ngModel]="t.status" (ngModelChange)="updateStatus(t, $event)" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1 text-xs bg-transparent">
+                  <option value="todo">Not Completed</option>
+                  <option value="in_progress">Partially Completed</option>
+                  <option value="completed">Completed</option>
+                </select>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      @if (completedTasks().length > 0) {
+        <section class="space-y-2">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-emerald-600">Completed ({{ completedTasks().length }})</h2>
+          <ul class="space-y-2">
+            @for (t of completedTasks(); track t.id) {
+              <li class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 text-sm opacity-75">
+                <button type="button" (click)="openDetail(t)" class="text-left flex items-center gap-2.5 min-w-0 hover:underline">
+                  <span class="line-through text-slate-400 font-medium truncate">{{ t.title }}</span>
+                </button>
+                <select [ngModel]="t.status" (ngModelChange)="updateStatus(t, $event)" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1 text-xs bg-transparent">
+                  <option value="todo">Not Completed</option>
+                  <option value="in_progress">Partially Completed</option>
+                  <option value="completed">Completed</option>
+                </select>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    </div>
+  } @else {
+    <!-- Kanban Board View -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100/60 dark:bg-slate-900/50 p-3 space-y-2.5">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Not Completed ({{ todoColumn().length }})</h2>
+        @for (t of todoColumn(); track t.id) {
+          <div class="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 space-y-2 text-sm">
+            <button type="button" (click)="openDetail(t)" class="font-medium text-left hover:underline block">{{ t.title }}</button>
+            <div class="flex items-center justify-between text-xs text-slate-500">
+              <span>{{ t.priority }} @if (t.dueDate) { · {{ t.dueDate }} }</span>
+              <button type="button" (click)="updateStatus(t, 'in_progress')" class="underline">Start →</button>
+            </div>
+          </div>
+        }
+      </div>
+
+      <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100/60 dark:bg-slate-900/50 p-3 space-y-2.5">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-amber-600">Partially Completed ({{ inProgressColumn().length }})</h2>
+        @for (t of inProgressColumn(); track t.id) {
+          <div class="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 space-y-2 text-sm">
+            <button type="button" (click)="openDetail(t)" class="font-medium text-left hover:underline block">{{ t.title }}</button>
+            <div class="flex items-center justify-between text-xs text-slate-500">
+              <span>{{ t.priority }} @if (t.dueDate) { · {{ t.dueDate }} }</span>
+              <button type="button" (click)="updateStatus(t, 'completed')" class="text-emerald-600 underline font-medium">Complete ✓</button>
+            </div>
+          </div>
+        }
+      </div>
+
+      <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100/60 dark:bg-slate-900/50 p-3 space-y-2.5">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-emerald-600">Completed ({{ completedTasks().length }})</h2>
+        @for (t of completedTasks(); track t.id) {
+          <div class="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 space-y-2 text-sm opacity-80">
+            <button type="button" (click)="openDetail(t)" class="line-through text-slate-400 font-medium text-left hover:underline block">{{ t.title }}</button>
+            <div class="flex items-center justify-between text-xs text-slate-500">
+              <span>Done</span>
+              <button type="button" (click)="updateStatus(t, 'todo')" class="underline">Reopen</button>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>
+
+<!-- Task Detail Drawer -->
+@if (selectedDetail(); as detail) {
+  <div class="fixed inset-0 z-50 flex justify-end bg-slate-950/40" (click)="selectedDetail.set(null)">
+    <div
+      class="w-full max-w-lg bg-white dark:bg-slate-900 h-full shadow-xl border-l border-slate-200 dark:border-slate-800 p-6 flex flex-col gap-5 overflow-y-auto"
+      (click)="$event.stopPropagation()"
+      role="dialog"
+      aria-label="Task Details"
+    >
+      <div class="flex items-center justify-between">
+        <span class="text-xs text-slate-400">Task v{{ detail.task.version }}</span>
+        <div class="flex items-center gap-2">
+          <button type="button" (click)="startFocusForTask(detail.task)" class="rounded-lg bg-indigo-600 text-white px-3 py-1 text-xs font-medium">
+            ⏱ Start Focus
+          </button>
+          <button type="button" (click)="selectedDetail.set(null)" class="rounded-md border border-slate-200 dark:border-slate-700 px-2.5 py-1 text-xs">
+            Close
+          </button>
+        </div>
+      </div>
+
+      <form (ngSubmit)="saveDetail()" class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs font-medium text-slate-500">Title</label>
+          <input [(ngModel)]="editTitle" name="editTitle" required class="mt-1 w-full rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 bg-transparent font-medium" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-500">Description</label>
+          <textarea [(ngModel)]="editDescription" name="editDescription" rows="3" class="mt-1 w-full rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 bg-transparent text-xs"></textarea>
+        </div>
+        <div class="grid grid-cols-2 gap-3 text-xs">
+          <div>
+            <label class="block font-medium text-slate-500">Priority</label>
+            <select [(ngModel)]="editPriority" name="editPriority" class="mt-1 w-full rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-2 bg-transparent">
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-medium text-slate-500">Due Date</label>
+            <input type="date" [(ngModel)]="editDueDate" name="editDueDate" class="mt-1 w-full rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-2 bg-transparent" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-500">Estimated Minutes</label>
+            <input type="number" [(ngModel)]="editEstimatedMinutes" name="editEstimatedMinutes" class="mt-1 w-full rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-2 bg-transparent" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-500">Life Area</label>
+            <input [(ngModel)]="editLifeArea" name="editLifeArea" class="mt-1 w-full rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-2 bg-transparent" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-500">Linked Goal</label>
+            <select [(ngModel)]="editGoalId" name="editGoalId" class="mt-1 w-full rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-2 bg-transparent">
+              <option value="">None</option>
+              @for (g of goals(); track g.id) { <option [value]="g.id">{{ g.title }}</option> }
+            </select>
+          </div>
+          <div>
+            <label class="block font-medium text-slate-500">Linked Project</label>
+            <select [(ngModel)]="editProjectId" name="editProjectId" class="mt-1 w-full rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-2 bg-transparent">
+              <option value="">None</option>
+              @for (p of projects(); track p.id) { <option [value]="p.id">{{ p.name }}</option> }
+            </select>
+          </div>
+        </div>
+        <button type="submit" [disabled]="drawerSaving()" class="rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-4 py-2 text-xs font-medium">
+          {{ drawerSaving() ? 'Saving...' : 'Save Changes' }}
         </button>
       </form>
 
-      <ul class="space-y-2">
-        @for (t of tasks(); track t.id) {
-          <li class="flex items-center justify-between rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 text-sm">
-            <div>
-              <span [class.line-through]="t.status === 'completed'" class="font-medium">{{ t.title }}</span>
-              <span class="ml-2 text-xs text-slate-500">{{ t.priority }} · {{ t.lifeArea }}</span>
-            </div>
-            @if (t.status !== 'completed') {
-              <button (click)="complete(t)" class="rounded border border-emerald-600 text-emerald-700 dark:text-emerald-400 px-2.5 py-1 text-xs hover:bg-emerald-50 dark:hover:bg-emerald-950/40">
-                Complete
-              </button>
-            } @else {
-              <span class="text-xs text-emerald-600 font-medium">Done</span>
-            }
-          </li>
-        }
-      </ul>
+      <div class="border-t border-slate-200 dark:border-slate-800 pt-4 space-y-3">
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Checklist</h3>
+        <form (ngSubmit)="addChecklistItem()" class="flex gap-2">
+          <input [(ngModel)]="newChecklistText" name="newChecklistText" placeholder="Add checklist step..." class="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs bg-transparent" />
+          <button type="submit" class="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs font-medium">Add</button>
+        </form>
+        <ul class="space-y-1.5 text-xs">
+          @for (item of detail.checklist; track item.id) {
+            <li class="flex items-center gap-2">
+              <input type="checkbox" [checked]="item.isDone" (change)="toggleChecklistItem(item)" />
+              <span [class.line-through]="item.isDone" [class.text-slate-400]="item.isDone">{{ item.text }}</span>
+            </li>
+          }
+        </ul>
+      </div>
     </div>
-  
+  </div>
+}

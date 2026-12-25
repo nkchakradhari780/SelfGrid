@@ -1,0 +1,68 @@
+<div class="max-w-5xl mx-auto space-y-5">
+  <div>
+    <h1 class="text-2xl font-bold tracking-tight">Activity Timeline</h1>
+    <p class="text-sm text-slate-500 mt-0.5">Canonical, deduplicated activity history across all SelfGrid modules.</p>
+  </div>
+
+  <form (ngSubmit)="load()" class="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 text-xs">
+    <div>
+      <label class="block text-slate-500 mb-1">From</label>
+      <input type="date" [(ngModel)]="from" name="from" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent" />
+    </div>
+    <div>
+      <label class="block text-slate-500 mb-1">To</label>
+      <input type="date" [(ngModel)]="to" name="to" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent" />
+    </div>
+    <div>
+      <label class="block text-slate-500 mb-1">Module</label>
+      <select [(ngModel)]="source" name="source" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent">
+        <option value="">All modules</option>
+        <option value="tasks">Tasks</option>
+        <option value="habits">Habits</option>
+        <option value="projects">Projects</option>
+        <option value="learning">Learning</option>
+        <option value="focus">Focus</option>
+        <option value="finance">Finance</option>
+        <option value="health">Health</option>
+        <option value="knowledge">Knowledge</option>
+      </select>
+    </div>
+    <div class="flex-1 min-w-40">
+      <label class="block text-slate-500 mb-1">Search</label>
+      <input [(ngModel)]="searchQuery" name="searchQuery" placeholder="Filter by title..." class="w-full rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent" />
+    </div>
+    <button type="submit" class="rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-4 py-1.5 font-medium">
+      Apply
+    </button>
+  </form>
+
+  @if (loading()) {
+    <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 text-sm text-slate-500">Loading activities...</div>
+  } @else if (error()) {
+    <div class="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700" role="alert">{{ error() }}</div>
+  } @else if (activities().length === 0) {
+    <div class="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center text-sm text-slate-500">
+      No matching activities recorded.
+    </div>
+  } @else {
+    <ul class="divide-y divide-slate-100 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+      @for (act of activities(); track act.id) {
+        <li class="px-4 py-3 flex items-center justify-between gap-4 text-sm">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0">
+              {{ act.sourceModule }}
+            </span>
+            <span class="font-medium truncate">{{ act.title }}</span>
+            <span class="text-xs text-slate-400 shrink-0">{{ act.lifeArea }}</span>
+          </div>
+          <div class="flex items-center gap-3 shrink-0 text-xs text-slate-500">
+            @if (act.durationSeconds) {
+              <span>{{ (act.durationSeconds / 60).toFixed(0) }} min</span>
+            }
+            <span>{{ act.localDate }}</span>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</div>

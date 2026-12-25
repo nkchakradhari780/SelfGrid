@@ -5,6 +5,7 @@ namespace Backend.Modules.Goals.Domain;
 public sealed class Goal : BaseEntity
 {
     public Guid OwnerId { get; set; }
+    public Guid? ParentGoalId { get; set; }
     public string Title { get; set; } = string.Empty;
     public string? Description { get; set; }
     public string LifeArea { get; set; } = "productivity";

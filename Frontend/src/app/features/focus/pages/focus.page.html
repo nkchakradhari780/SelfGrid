@@ -1,29 +1,52 @@
-    <div class="max-w-3xl space-y-6">
-      <h1 class="text-2xl font-bold">Focus Timer</h1>
-      <form (ngSubmit)="start()" class="flex gap-2">
-        <input [(ngModel)]="title" name="title" placeholder="What are you focusing on?" required class="flex-1 rounded-lg border px-3 py-2 text-sm bg-transparent" />
-        <button type="submit" class="rounded-lg bg-slate-900 dark:bg-slate-100 dark:text-slate-900 text-white px-4 py-2 text-sm">Start</button>
-      </form>
-      <ul class="space-y-2">
-        @for (s of sessions(); track s.id) {
-          <li class="flex items-center justify-between rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 text-sm">
-            <div>
-              <span class="font-medium">{{ s.title }}</span>
-              <span class="ml-2 text-xs text-slate-500">{{ s.status }} · {{ s.accumulatedActiveSeconds }}s</span>
-            </div>
-            <div class="flex gap-1.5">
-              @if (s.status === 'running') {
-                <button (click)="action(s.id, 'pause')" class="rounded border px-2 py-1 text-xs">Pause</button>
-              }
-              @if (s.status === 'paused') {
-                <button (click)="action(s.id, 'resume')" class="rounded border px-2 py-1 text-xs">Resume</button>
-              }
-              @if (s.status !== 'completed') {
-                <button (click)="action(s.id, 'complete')" class="rounded border border-emerald-600 text-emerald-600 px-2 py-1 text-xs">Complete</button>
-              }
-            </div>
-          </li>
-        }
-      </ul>
+<div class="max-w-4xl mx-auto space-y-6">
+  <div>
+    <h1 class="text-2xl font-bold tracking-tight">Focus Timer</h1>
+    <p class="text-sm text-slate-500 mt-0.5">Live active-duration timer linked to tasks, projects, or skills (survives page refresh).</p>
+  </div>
+
+  <form (ngSubmit)="start()" class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs space-y-3 text-xs">
+    <div class="flex gap-2">
+      <input [(ngModel)]="title" name="title" placeholder="What are you focusing on?" required class="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm bg-transparent" />
+      <button type="submit" class="rounded-lg bg-indigo-600 text-white px-5 py-2 text-sm font-medium hover:bg-indigo-500">Start Focus</button>
     </div>
-  
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+      <select [(ngModel)]="taskId" name="taskId" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent">
+        <option value="">Link Task (optional)</option>
+        @for (t of tasks(); track t.id) { <option [value]="t.id">{{ t.title }}</option> }
+      </select>
+      <select [(ngModel)]="projectId" name="projectId" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent">
+        <option value="">Link Project (optional)</option>
+        @for (p of projects(); track p.id) { <option [value]="p.id">{{ p.name }}</option> }
+      </select>
+      <select [(ngModel)]="skillId" name="skillId" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent">
+        <option value="">Link Skill (optional)</option>
+        @for (s of skills(); track s.id) { <option [value]="s.id">{{ s.name }}</option> }
+      </select>
+    </div>
+  </form>
+
+  <ul class="space-y-2.5">
+    @for (s of sessions(); track s.id) {
+      <li class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-5 py-4 text-sm shadow-xs">
+        <div class="flex items-center gap-3">
+          <span class="font-mono text-xl font-bold" [class.text-indigo-600]="s.status === 'running'">{{ liveElapsedFormatted(s) }}</span>
+          <div>
+            <p class="font-semibold">{{ s.title }}</p>
+            <p class="text-xs text-slate-500">{{ s.status }} · {{ s.mode }}</p>
+          </div>
+        </div>
+        <div class="flex gap-2">
+          @if (s.status === 'running') {
+            <button (click)="action(s.id, 'pause')" class="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs font-medium">Pause</button>
+          }
+          @if (s.status === 'paused') {
+            <button (click)="action(s.id, 'resume')" class="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs font-medium">Resume</button>
+          }
+          @if (s.status !== 'completed') {
+            <button (click)="action(s.id, 'complete')" class="rounded-lg bg-emerald-600 text-white px-3 py-1.5 text-xs font-medium hover:bg-emerald-500">Complete</button>
+          }
+        </div>
+      </li>
+    }
+  </ul>
+</div>

@@ -1,0 +1,13 @@
+<div class="fixed bottom-4 right-4 z-50 space-y-2 max-w-sm">
+  @for (t of toast.toasts(); track t.id) {
+    <div
+      class="rounded-lg border px-4 py-2.5 text-xs shadow-md flex items-center justify-between gap-3 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700"
+      [class.border-rose-300]="t.kind === 'error'"
+      [class.border-emerald-300]="t.kind === 'success'"
+      role="status"
+    >
+      <span>{{ t.message }}</span>
+      <button type="button" (click)="toast.dismiss(t.id)" class="text-slate-400 hover:text-slate-700">✕</button>
+    </div>
+  }
+</div>

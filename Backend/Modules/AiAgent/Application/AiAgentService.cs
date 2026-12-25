@@ -7,6 +7,7 @@ using Backend.BuildingBlocks.Outbox;
 using Backend.Data;
 using Backend.Modules.AiAgent.Domain;
 using Backend.Modules.Planning.Application;
+using Backend.Modules.Tasks.Application;
 using Microsoft.EntityFrameworkCore;
 
 namespace Backend.Modules.AiAgent.Application;
@@ -29,7 +30,8 @@ public sealed record ApproveProposalResponse(
 public sealed class AiAgentService(
     AppDbContext db,
     IAiProvider aiProvider,
-    IPlanningService planningService) : IAiAgentService
+    IPlanningService planningService,
+    ITaskService taskService) : IAiAgentService
 {
     public async Task<IReadOnlyList<AiConversation>> ListConversationsAsync(Guid ownerId, CancellationToken ct) =>
         await db.AiConversations
@@ -81,8 +83,10 @@ public sealed class AiAgentService(
 
         // Owner-scoped context retrieval (never across owners)
         var activeGoalsCount = await db.Goals.CountAsync(g => g.OwnerId == ownerId && g.Status == "active", ct);
-        var openTasksCount = await db.Tasks.CountAsync(t => t.OwnerId == ownerId && t.Status != "completed", ct);
-        var contextSummary = $"ActiveGoals={activeGoalsCount};OpenTasks={openTasksCount}";
+        var openTasksCount = await db.Tasks.CountAsync(t => t.OwnerId == ownerId && t.Status != "completed" && t.Status != "archived", ct);
+        var recentContrib = await db.ActivityProjections.CountAsync(
+            a => a.OwnerId == ownerId && a.LocalDate >= DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-7)), ct);
+        var contextSummary = $"ActiveGoals={activeGoalsCount};OpenTasks={openTasksCount};7dActivities={recentContrib}";
 
         var completion = await aiProvider.GenerateAsync(
             new AiCompletionRequest(ownerId, userMessage.Content, conversation.ModelId, contextSummary), ct);
@@ -124,6 +128,13 @@ public sealed class AiAgentService(
         return new SendMessageResponse(userMessage, assistantMessage, proposal);
     }
 
+    public async Task<IReadOnlyList<AiProposal>> ListProposalsAsync(Guid ownerId, string? status, CancellationToken ct)
+    {
+        var query = db.AiProposals.Where(p => p.OwnerId == ownerId);
+        if (!string.IsNullOrWhiteSpace(status)) query = query.Where(p => p.Status == status);
+        return await query.OrderByDescending(p => p.CreatedAtUtc).Take(30).ToListAsync(ct);
+    }
+
     public async Task<ApproveProposalResponse> ApproveProposalAsync(Guid ownerId, Guid proposalId, CancellationToken ct)
     {
         var proposal = await db.AiProposals.FirstOrDefaultAsync(p => p.Id == proposalId && p.OwnerId == ownerId, ct)
@@ -153,6 +164,13 @@ public sealed class AiAgentService(
                           ?? throw new DomainException("Invalid plan proposal payload.");
             var createdPlan = await planningService.CreatePlanAsync(ownerId, planReq, ct);
             resultJson = JsonSerializer.Serialize(new { PlanId = createdPlan.Id, createdPlan.Title });
+        }
+        else if (proposal.ProposalType == "CreateTask")
+        {
+            var taskReq = JsonSerializer.Deserialize<CreateTaskRequest>(proposal.PayloadJson)
+                          ?? throw new DomainException("Invalid task proposal payload.");
+            var createdTask = await taskService.CreateAsync(ownerId, taskReq, ct);
+            resultJson = JsonSerializer.Serialize(new { TaskId = createdTask.Id, createdTask.Title });
         }
 
         proposal.Status = "executed";

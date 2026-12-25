@@ -32,6 +32,28 @@ public sealed class DeterministicMockAiProvider : IAiProvider
     public Task<AiCompletionResponse> GenerateAsync(AiCompletionRequest request, CancellationToken ct)
     {
         var lower = request.UserMessage.ToLowerInvariant();
+        if (lower.Contains("task"))
+        {
+            var payload = JsonSerializer.Serialize(new
+            {
+                Title = "AI Proposed Task: " + request.UserMessage.Trim(),
+                Priority = "medium",
+                LifeArea = "productivity",
+                DueDate = DateOnly.FromDateTime(DateTime.UtcNow)
+            });
+
+            var proposal = new AiProposedAction(
+                ProposalType: "CreateTask",
+                Summary: "Create a scheduled task based on your request.",
+                DiffJson: payload,
+                PayloadJson: payload);
+
+            return Task.FromResult(new AiCompletionResponse(
+                Content: $"Context ({request.ContextSummary}) checked. I prepared a task proposal for your approval.",
+                TokensUsed: 38,
+                ProposedAction: proposal));
+        }
+
         if (lower.Contains("plan") || lower.Contains("mission"))
         {
             var payload = JsonSerializer.Serialize(new
@@ -49,13 +71,13 @@ public sealed class DeterministicMockAiProvider : IAiProvider
                 PayloadJson: payload);
 
             return Task.FromResult(new AiCompletionResponse(
-                Content: "I have prepared a weekly plan proposal for your review. Please approve it to persist.",
+                Content: $"Context ({request.ContextSummary}) checked. I prepared a weekly plan proposal for your review.",
                 TokensUsed: 42,
                 ProposedAction: proposal));
         }
 
         return Task.FromResult(new AiCompletionResponse(
-            Content: $"Acknowledged: \"{request.UserMessage}\". (Deterministic mock provider; configure OpenAI/Gemini/Anthropic/Groq/Ollama for live LLM responses.)",
+            Content: $"Acknowledged ({request.ContextSummary}): \"{request.UserMessage}\". (Mock provider; configure OpenAI/Gemini/Anthropic/Groq/Ollama for live LLM responses.)",
             TokensUsed: 24));
     }
 }

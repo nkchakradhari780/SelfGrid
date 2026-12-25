@@ -1,0 +1,82 @@
+<div class="max-w-5xl mx-auto space-y-6">
+  <div>
+    <h1 class="text-2xl font-bold tracking-tight">Planner &amp; Capacity</h1>
+    <p class="text-sm text-slate-500 mt-0.5">Build plans and allocate conflict-free time blocks within your daily capacity.</p>
+  </div>
+
+  @if (capacity(); as cap) {
+    <section class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-2 text-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="font-semibold">Capacity on {{ cap.date }}</span>
+        <span class="text-slate-500">
+          Sleep {{ (cap.protectedSleepMinutes / 60).toFixed(1) }}h · Work+Commute {{ (cap.protectedWorkAndCommuteMinutes / 60).toFixed(1) }}h · Planned {{ (cap.plannedBlockMinutes / 60).toFixed(1) }}h ·
+          <strong class="text-emerald-600">Free {{ (cap.remainingFreeMinutes / 60).toFixed(1) }}h</strong>
+        </span>
+      </div>
+      <div class="h-2 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden flex">
+        <div class="bg-slate-400" [style.width.%]="(cap.protectedSleepMinutes / 1440) * 100"></div>
+        <div class="bg-amber-500" [style.width.%]="(cap.protectedWorkAndCommuteMinutes / 1440) * 100"></div>
+        <div class="bg-indigo-600" [style.width.%]="(cap.plannedBlockMinutes / 1440) * 100"></div>
+      </div>
+    </section>
+  }
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <!-- Plans -->
+    <section class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
+      <h2 class="text-sm font-semibold">Plans</h2>
+      <form (ngSubmit)="createPlan()" class="flex gap-2 text-xs">
+        <input [(ngModel)]="title" name="title" placeholder="New plan title..." required class="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 bg-transparent" />
+        <select [(ngModel)]="horizon" name="horizon" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent">
+          <option value="daily">Daily</option>
+          <option value="weekly">Weekly</option>
+          <option value="monthly">Monthly</option>
+        </select>
+        <button type="submit" class="rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-3 py-1.5 font-medium">Create</button>
+      </form>
+      <ul class="space-y-2 text-sm">
+        @for (p of plans(); track p.id) {
+          <li class="rounded-lg border border-slate-100 dark:border-slate-800 px-3 py-2 flex items-center justify-between">
+            <span class="font-medium">{{ p.title }}</span>
+            <span class="text-xs text-slate-500">{{ p.horizon }} · {{ p.startDate }} → {{ p.endDate }}</span>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <!-- Schedule Blocks -->
+    <section class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
+      <h2 class="text-sm font-semibold">Schedule Blocks for {{ selectedDate.date() }}</h2>
+      @if (error()) {
+        <div class="rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-700" role="alert">{{ error() }}</div>
+      }
+      @if (plans().length === 0) {
+        <p class="text-xs text-slate-500">Create a plan on the left first to add schedule blocks.</p>
+      } @else {
+        <form (ngSubmit)="addBlock()" class="space-y-2 text-xs">
+          <div class="flex gap-2">
+            <select [(ngModel)]="selectedPlanId" name="selectedPlanId" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent">
+              @for (p of plans(); track p.id) { <option [value]="p.id">{{ p.title }}</option> }
+            </select>
+            <input [(ngModel)]="blockTitle" name="blockTitle" placeholder="Block title (e.g. System Design)..." required class="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 bg-transparent" />
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <input type="time" [(ngModel)]="blockStart" name="blockStart" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent" />
+            <input type="time" [(ngModel)]="blockEnd" name="blockEnd" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent" />
+            <input [(ngModel)]="blockArea" name="blockArea" placeholder="Area" class="w-28 rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent" />
+            <button type="submit" class="rounded-lg bg-indigo-600 text-white px-4 py-1.5 font-medium">Add Block</button>
+          </div>
+        </form>
+      }
+
+      <ul class="space-y-2 text-sm">
+        @for (b of blocks(); track b.id) {
+          <li class="rounded-lg border border-slate-100 dark:border-slate-800 px-3 py-2 flex items-center justify-between">
+            <span><span class="font-mono text-xs text-slate-500 mr-2">{{ b.startTime.slice(0, 5) }}–{{ b.endTime.slice(0, 5) }}</span>{{ b.title }}</span>
+            <span class="text-xs text-slate-400">{{ b.lifeArea }}</span>
+          </li>
+        }
+      </ul>
+    </section>
+  </div>
+</div>

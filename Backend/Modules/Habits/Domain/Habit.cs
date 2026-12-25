@@ -5,6 +5,7 @@ namespace Backend.Modules.Habits.Domain;
 public sealed class Habit : BaseEntity
 {
     public Guid OwnerId { get; set; }
+    public Guid? GoalId { get; set; }
     public string Name { get; set; } = string.Empty;
     public string LifeArea { get; set; } = "habits";
     public string RecurrenceType { get; set; } = "daily"; // daily, weekly, custom

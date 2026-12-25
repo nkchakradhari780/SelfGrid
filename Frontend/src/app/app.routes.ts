@@ -38,9 +38,19 @@ export const routes: Routes = [
           import('./features/goals/pages/goals.page').then((m) => m.GoalsPage),
       },
       {
+        path: 'goals/:goalId',
+        loadComponent: () =>
+          import('./features/goals/pages/goal-detail.page').then((m) => m.GoalDetailPage),
+      },
+      {
         path: 'projects',
         loadComponent: () =>
           import('./features/projects/pages/projects.page').then((m) => m.ProjectsPage),
+      },
+      {
+        path: 'projects/:projectId',
+        loadComponent: () =>
+          import('./features/projects/pages/project-detail.page').then((m) => m.ProjectDetailPage),
       },
       {
         path: 'profile',
@@ -95,6 +105,26 @@ export const routes: Routes = [
       {
         path: 'admin',
         loadComponent: () => import('./features/admin/pages/admin.page').then((m) => m.AdminPage),
+      },
+      {
+        path: 'planning',
+        loadComponent: () =>
+          import('./features/planning/pages/planning.page').then((m) => m.PlanningPage),
+      },
+      {
+        path: 'calendar',
+        loadComponent: () =>
+          import('./features/calendar/pages/calendar.page').then((m) => m.CalendarPage),
+      },
+      {
+        path: 'pro-dev',
+        loadComponent: () =>
+          import('./features/pro-dev/pages/pro-dev.page').then((m) => m.ProDevPage),
+      },
+      {
+        path: 'activity',
+        loadComponent: () =>
+          import('./features/analytics/pages/activity.page').then((m) => m.ActivityPage),
       },
     ],
   },

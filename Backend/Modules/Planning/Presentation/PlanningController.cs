@@ -23,6 +23,16 @@ public sealed class PlanningController(IPlanningService planningService, ICurren
     public async Task<ActionResult<IReadOnlyList<Plan>>> ListPlans(CancellationToken ct) =>
         Ok(await planningService.ListPlansAsync(currentUser.GetRequiredUserId(), ct));
 
+    [HttpGet("plans/blocks")]
+    public async Task<ActionResult<IReadOnlyList<ScheduleBlock>>> ListBlocks(
+        [FromQuery] DateOnly date, CancellationToken ct) =>
+        Ok(await planningService.ListBlocksAsync(currentUser.GetRequiredUserId(), date, ct));
+
+    [HttpGet("plans/capacity")]
+    public async Task<ActionResult<DailyCapacityDto>> GetCapacity(
+        [FromQuery] DateOnly date, CancellationToken ct) =>
+        Ok(await planningService.GetCapacityAsync(currentUser.GetRequiredUserId(), date, ct));
+
     [HttpPost("plans")]
     public async Task<ActionResult<Plan>> CreatePlan([FromBody] CreatePlanRequest request, CancellationToken ct) =>
         Ok(await planningService.CreatePlanAsync(currentUser.GetRequiredUserId(), request, ct));

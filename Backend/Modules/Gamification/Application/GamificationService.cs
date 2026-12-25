@@ -30,6 +30,33 @@ public sealed class GamificationService(AppDbContext db) : IGamificationService
         return entry;
     }
 
+    public async Task<XpEntry?> ReverseXpAsync(
+        Guid ownerId, string sourceModule, Guid sourceId, string originalRewardKey, string reason, CancellationToken ct)
+    {
+        var original = await db.XpEntries.FirstOrDefaultAsync(
+            x => x.OwnerId == ownerId && x.RewardKey == originalRewardKey && !x.IsReversal, ct);
+        if (original is null) return null;
+
+        var reversalKey = $"{originalRewardKey}:reversal:{Guid.NewGuid():N}";
+        var alreadyReversed = await db.XpEntries.AnyAsync(
+            x => x.OwnerId == ownerId && x.SourceId == sourceId && x.IsReversal, ct);
+        if (alreadyReversed) return null;
+
+        var reversal = new XpEntry
+        {
+            OwnerId = ownerId,
+            SourceModule = sourceModule,
+            SourceId = sourceId,
+            RewardKey = reversalKey,
+            Amount = -Math.Abs(original.Amount),
+            Reason = reason,
+            IsReversal = true,
+            OccurredAtUtc = DateTimeOffset.UtcNow
+        };
+        db.XpEntries.Add(reversal);
+        return reversal;
+    }
+
     public async Task<XpSummaryDto> GetSummaryAsync(Guid ownerId, CancellationToken ct)
     {
         var totalXp = await db.XpEntries

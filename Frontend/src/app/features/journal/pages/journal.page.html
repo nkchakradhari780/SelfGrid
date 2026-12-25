@@ -1,16 +1,18 @@
-    <div class="max-w-3xl space-y-6">
-      <h1 class="text-2xl font-bold">Private Journal</h1>
-      <form (ngSubmit)="save()" class="space-y-3">
-        <textarea [(ngModel)]="content" name="content" rows="4" placeholder="Write your daily reflection (private by default)..." required class="w-full rounded-lg border px-3 py-2 text-sm bg-transparent"></textarea>
-        <button type="submit" class="rounded-lg bg-slate-900 dark:bg-slate-100 dark:text-slate-900 text-white px-4 py-2 text-sm">Save Entry</button>
-      </form>
-      <ul class="space-y-2">
-        @for (e of entries(); track e.id) {
-          <li class="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 text-sm space-y-1">
-            <p class="text-xs text-slate-500">{{ e.localDate }} · {{ e.periodType }}</p>
-            <p>{{ e.content }}</p>
-          </li>
-        }
-      </ul>
-    </div>
-  
+<div class="max-w-4xl mx-auto space-y-6">
+  <div>
+    <h1 class="text-2xl font-bold">Private Journal</h1>
+    <p class="text-sm text-slate-500 mt-0.5">Private daily reflections (never exposed on public or shared timelines).</p>
+  </div>
+  <form (ngSubmit)="save()" class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs space-y-3">
+    <textarea [(ngModel)]="content" name="content" rows="4" placeholder="Write your daily reflection..." required class="w-full rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm bg-transparent focus:outline-none"></textarea>
+    <button type="submit" class="rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-5 py-2 text-sm font-medium">Save Entry</button>
+  </form>
+  <ul class="space-y-3">
+    @for (e of entries(); track e.id) {
+      <li class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 text-sm shadow-xs space-y-1.5">
+        <p class="text-xs font-medium text-slate-400">{{ e.localDate }} · {{ e.periodType }}</p>
+        <p class="leading-relaxed">{{ e.content }}</p>
+      </li>
+    }
+  </ul>
+</div>

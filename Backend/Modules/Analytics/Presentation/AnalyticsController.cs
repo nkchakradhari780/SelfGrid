@@ -11,8 +11,10 @@ namespace Backend.Modules.Analytics.Presentation;
 public sealed class AnalyticsController(IAnalyticsService analyticsService, ICurrentUser currentUser) : ControllerBase
 {
     [HttpGet("dashboard")]
-    public async Task<ActionResult<DashboardSummaryDto>> GetDashboard(CancellationToken ct) =>
-        Ok(await analyticsService.GetDashboardAsync(currentUser.GetRequiredUserId(), ct));
+    public async Task<ActionResult<DashboardSummaryDto>> GetDashboard(
+        [FromQuery] DateOnly? date = null,
+        CancellationToken ct = default) =>
+        Ok(await analyticsService.GetDashboardAsync(currentUser.GetRequiredUserId(), date, ct));
 
     [HttpGet("contributions")]
     public async Task<ActionResult<ContributionGraphResponse>> GetContributions(

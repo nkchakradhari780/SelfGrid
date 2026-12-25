@@ -1,109 +1,173 @@
-    <div [class.dark]="darkMode()" class="min-h-screen flex bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
-      <aside class="w-64 shrink-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 flex flex-col justify-between">
-        <div class="space-y-6">
-          <div class="flex items-center justify-between">
-            <span class="text-xl font-bold tracking-tight">SelfGrid</span>
-            <button
-              type="button"
-              (click)="toggleTheme()"
-              class="px-2 py-1 text-xs rounded border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
-              aria-label="Toggle theme"
-            >
-              {{ darkMode() ? 'Light' : 'Dark' }}
-            </button>
-          </div>
+<div [class.dark]="darkMode()" class="min-h-screen flex bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+  @if (mobileNavOpen()) {
+    <div class="fixed inset-0 z-40 bg-slate-950/40 md:hidden" (click)="mobileNavOpen.set(false)"></div>
+  }
 
-          <nav class="space-y-4 text-sm" aria-label="Primary">
-            <div>
-              <p class="px-2 text-xs font-semibold uppercase tracking-wider text-slate-400">Today</p>
-              <a routerLink="/dashboard" routerLinkActive="bg-slate-100 dark:bg-slate-800 font-medium"
-                 class="mt-1 block px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">
-                Dashboard &amp; Heatmap
-              </a>
-              <a routerLink="/tasks" routerLinkActive="bg-slate-100 dark:bg-slate-800 font-medium"
-                 class="mt-1 block px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">
-                Tasks
-              </a>
-              <a routerLink="/habits" routerLinkActive="bg-slate-100 dark:bg-slate-800 font-medium"
-                 class="mt-1 block px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">
-                Habits
-              </a>
-            </div>
-            <div>
-              <p class="px-2 text-xs font-semibold uppercase tracking-wider text-slate-400">Growth</p>
-              <a routerLink="/goals" routerLinkActive="bg-slate-100 dark:bg-slate-800 font-medium"
-                 class="mt-1 block px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">
-                Goals
-              </a>
-              <a routerLink="/projects" routerLinkActive="bg-slate-100 dark:bg-slate-800 font-medium"
-                 class="mt-1 block px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">
-                Projects
-              </a>
-              <a routerLink="/learning" routerLinkActive="bg-slate-100 dark:bg-slate-800 font-medium"
-                 class="mt-1 block px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">
-                Learning
-              </a>
-              <a routerLink="/focus" routerLinkActive="bg-slate-100 dark:bg-slate-800 font-medium"
-                 class="mt-1 block px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">
-                Focus Timer
-              </a>
-            </div>
-            <div>
-              <p class="px-2 text-xs font-semibold uppercase tracking-wider text-slate-400">Life</p>
-              <a routerLink="/finance" routerLinkActive="bg-slate-100 dark:bg-slate-800 font-medium"
-                 class="mt-1 block px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">
-                Finance
-              </a>
-              <a routerLink="/health" routerLinkActive="bg-slate-100 dark:bg-slate-800 font-medium"
-                 class="mt-1 block px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">
-                Health
-              </a>
-              <a routerLink="/knowledge" routerLinkActive="bg-slate-100 dark:bg-slate-800 font-medium"
-                 class="mt-1 block px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">
-                Knowledge
-              </a>
-              <a routerLink="/journal" routerLinkActive="bg-slate-100 dark:bg-slate-800 font-medium"
-                 class="mt-1 block px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">
-                Journal
-              </a>
-            </div>
-            <div>
-              <p class="px-2 text-xs font-semibold uppercase tracking-wider text-slate-400">Insights &amp; AI</p>
-              <a routerLink="/ai" routerLinkActive="bg-slate-100 dark:bg-slate-800 font-medium"
-                 class="mt-1 block px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">
-                AI Assistant
-              </a>
-              <a routerLink="/reviews" routerLinkActive="bg-slate-100 dark:bg-slate-800 font-medium"
-                 class="mt-1 block px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">
-                Reviews
-              </a>
-              <a routerLink="/notifications" routerLinkActive="bg-slate-100 dark:bg-slate-800 font-medium"
-                 class="mt-1 block px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">
-                Notifications
-              </a>
-              <a routerLink="/profile" routerLinkActive="bg-slate-100 dark:bg-slate-800 font-medium"
-                 class="mt-1 block px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">
-                Profile
-              </a>
-              <a routerLink="/admin" routerLinkActive="bg-slate-100 dark:bg-slate-800 font-medium"
-                 class="mt-1 block px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">
-                Account &amp; Audit
-              </a>
-            </div>
-          </nav>
+  <aside
+    [class.translate-x-0]="mobileNavOpen()"
+    [class.-translate-x-full]="!mobileNavOpen()"
+    class="fixed md:static inset-y-0 left-0 z-40 w-60 shrink-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 flex flex-col justify-between transition-transform duration-150 md:translate-x-0 overflow-y-auto"
+  >
+    <div class="space-y-5">
+      <div class="flex items-center justify-between px-2">
+        <a routerLink="/dashboard" class="flex items-center gap-2.5">
+          <div class="w-7 h-7 rounded-lg bg-slate-900 dark:bg-white text-white dark:text-slate-900 flex items-center justify-center font-bold text-xs">
+            SG
+          </div>
+          <span class="text-base font-bold tracking-tight">SelfGrid</span>
+        </a>
+        <button type="button" (click)="mobileNavOpen.set(false)" class="md:hidden text-xs text-slate-500">✕</button>
+      </div>
+
+      <nav class="space-y-4 text-[13px]" aria-label="Primary">
+        <div class="space-y-0.5">
+          <p class="px-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Home</p>
+          <a routerLink="/dashboard" (click)="mobileNavOpen.set(false)" routerLinkActive="bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-medium"
+             class="block px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">Today</a>
+          <a routerLink="/ai" (click)="mobileNavOpen.set(false)" routerLinkActive="bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-medium"
+             class="block px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">AI Assistant</a>
         </div>
+
+        <div class="space-y-0.5">
+          <p class="px-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Plan &amp; Execute</p>
+          <a routerLink="/planning" (click)="mobileNavOpen.set(false)" routerLinkActive="bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-medium"
+             class="block px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">Planner</a>
+          <a routerLink="/calendar" (click)="mobileNavOpen.set(false)" routerLinkActive="bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-medium"
+             class="block px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">Calendar</a>
+          <a routerLink="/goals" (click)="mobileNavOpen.set(false)" routerLinkActive="bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-medium"
+             class="block px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">Goals</a>
+          <a routerLink="/tasks" (click)="mobileNavOpen.set(false)" routerLinkActive="bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-medium"
+             class="block px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">Tasks</a>
+          <a routerLink="/habits" (click)="mobileNavOpen.set(false)" routerLinkActive="bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-medium"
+             class="block px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">Habits</a>
+          <a routerLink="/focus" (click)="mobileNavOpen.set(false)" routerLinkActive="bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-medium"
+             class="block px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">Focus</a>
+        </div>
+
+        <div class="space-y-0.5">
+          <p class="px-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Growth</p>
+          <a routerLink="/learning" (click)="mobileNavOpen.set(false)" routerLinkActive="bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-medium"
+             class="block px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">Learning</a>
+          <a routerLink="/projects" (click)="mobileNavOpen.set(false)" routerLinkActive="bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-medium"
+             class="block px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">Projects</a>
+          <a routerLink="/pro-dev" (click)="mobileNavOpen.set(false)" routerLinkActive="bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-medium"
+             class="block px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">Communication</a>
+          <a routerLink="/knowledge" (click)="mobileNavOpen.set(false)" routerLinkActive="bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-medium"
+             class="block px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">Reading &amp; Notes</a>
+        </div>
+
+        <div class="space-y-0.5">
+          <p class="px-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Life</p>
+          <a routerLink="/finance" (click)="mobileNavOpen.set(false)" routerLinkActive="bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-medium"
+             class="block px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">Money</a>
+          <a routerLink="/health" (click)="mobileNavOpen.set(false)" routerLinkActive="bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-medium"
+             class="block px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">Health</a>
+          <a routerLink="/journal" (click)="mobileNavOpen.set(false)" routerLinkActive="bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-medium"
+             class="block px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">Journal</a>
+        </div>
+
+        <div class="space-y-0.5">
+          <p class="px-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Progress</p>
+          <a routerLink="/activity" (click)="mobileNavOpen.set(false)" routerLinkActive="bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-medium"
+             class="block px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">Activity Log</a>
+          <a routerLink="/reviews" (click)="mobileNavOpen.set(false)" routerLinkActive="bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-medium"
+             class="block px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">Reviews</a>
+        </div>
+
+        <div class="space-y-0.5">
+          <p class="px-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Settings</p>
+          <a routerLink="/profile" (click)="mobileNavOpen.set(false)" routerLinkActive="bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-medium"
+             class="block px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">Profile &amp; Availability</a>
+          <a routerLink="/notifications" (click)="mobileNavOpen.set(false)" routerLinkActive="bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-medium"
+             class="block px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">Notifications</a>
+          <a routerLink="/admin" (click)="mobileNavOpen.set(false)" routerLinkActive="bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-medium"
+             class="block px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">Account &amp; Audit</a>
+        </div>
+      </nav>
+    </div>
+
+    <button
+      type="button"
+      (click)="auth.logout()"
+      class="mt-4 w-full text-left px-2.5 py-2 text-xs font-medium rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition"
+    >
+      Sign out
+    </button>
+  </aside>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <header class="h-14 shrink-0 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 md:px-6 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          (click)="mobileNavOpen.set(true)"
+          class="md:hidden rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs"
+          aria-label="Open menu"
+        >
+          ☰
+        </button>
+
+        <div class="flex items-center rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 text-xs">
+          <button type="button" (click)="selectedDate.prevDay()" class="px-2 py-1.5 hover:bg-slate-200/60 dark:hover:bg-slate-700 rounded-l-lg" aria-label="Previous day">‹</button>
+          <input
+            type="date"
+            [ngModel]="selectedDate.date()"
+            (ngModelChange)="selectedDate.setDate($event)"
+            aria-label="Selected local date"
+            class="bg-transparent px-2 py-1 text-xs font-medium focus:outline-none"
+          />
+          <button type="button" (click)="selectedDate.goToday()" class="px-2 py-1.5 border-l border-slate-200 dark:border-slate-700 hover:bg-slate-200/60 dark:hover:bg-slate-700">Today</button>
+          <button type="button" (click)="selectedDate.nextDay()" class="px-2 py-1.5 border-l border-slate-200 dark:border-slate-700 hover:bg-slate-200/60 dark:hover:bg-slate-700 rounded-r-lg" aria-label="Next day">›</button>
+        </div>
+      </div>
+
+      <form (ngSubmit)="submitSearch()" class="hidden sm:flex items-center flex-1 max-w-xs">
+        <input
+          [(ngModel)]="searchQuery"
+          name="searchQuery"
+          placeholder="Search activity..."
+          class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 px-3 py-1.5 text-xs focus:outline-none"
+        />
+      </form>
+
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          (click)="quickLogOpen.set(true)"
+          class="rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-3 py-1.5 text-xs font-medium hover:opacity-90 transition"
+        >
+          + Quick Log
+        </button>
+
+        <a
+          routerLink="/notifications"
+          class="relative rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs hover:bg-slate-100 dark:hover:bg-slate-800"
+          aria-label="Notifications"
+        >
+          🔔
+          @if (unreadCount() > 0) {
+            <span class="ml-1 inline-flex items-center justify-center rounded-full bg-rose-600 text-white px-1.5 text-[10px]">{{ unreadCount() }}</span>
+          }
+        </a>
 
         <button
           type="button"
-          (click)="auth.logout()"
-          class="w-full text-left px-2 py-1.5 text-sm rounded text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40"
+          (click)="toggleTheme()"
+          class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+          aria-label="Toggle theme"
         >
-          Sign out
+          {{ darkMode() ? 'Light' : 'Dark' }}
         </button>
-      </aside>
+      </div>
+    </header>
 
-      <main class="flex-1 p-6 overflow-y-auto">
-        <router-outlet />
-      </main>
-    </div>
-  
+    <main class="flex-1 p-4 md:p-6 overflow-y-auto">
+      <router-outlet />
+    </main>
+  </div>
+</div>
+
+@if (quickLogOpen()) {
+  <app-quick-log-drawer (closed)="quickLogOpen.set(false)" />
+}
+<app-toast-container />

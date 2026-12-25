@@ -1,0 +1,61 @@
+<div class="max-w-6xl mx-auto space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight">Calendar</h1>
+      <p class="text-sm text-slate-500 mt-0.5">Unified schedule of events, planned time blocks, and task due dates.</p>
+    </div>
+    <div class="flex items-center gap-2 text-xs">
+      <div class="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-0.5">
+        <button type="button" (click)="viewMode.set('week')" [class]="viewMode() === 'week' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 rounded-md px-3 py-1 font-medium' : 'px-3 py-1 text-slate-500'">Week</button>
+        <button type="button" (click)="viewMode.set('agenda')" [class]="viewMode() === 'agenda' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 rounded-md px-3 py-1 font-medium' : 'px-3 py-1 text-slate-500'">Agenda</button>
+      </div>
+      <button type="button" (click)="load()" class="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5">Refresh</button>
+    </div>
+  </div>
+
+  <form (ngSubmit)="create()" class="flex flex-wrap gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5 shadow-xs text-xs">
+    <input [(ngModel)]="title" name="title" placeholder="New calendar event..." required class="flex-1 min-w-44 bg-transparent px-3 py-1.5 text-sm focus:outline-none" />
+    <input type="date" [(ngModel)]="date" name="date" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent" />
+    <input type="time" [(ngModel)]="startTime" name="startTime" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent" />
+    <input type="time" [(ngModel)]="endTime" name="endTime" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent" />
+    <button type="submit" class="rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-4 py-1.5 font-medium">Add Event</button>
+  </form>
+
+  @if (viewMode() === 'week') {
+    <div class="grid grid-cols-1 md:grid-cols-7 gap-2.5">
+      @for (day of weekDays(); track day) {
+        <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 min-h-40 space-y-2">
+          <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-1.5">
+            <span class="text-xs font-semibold" [class.text-indigo-600]="day === selectedDate.date()">{{ day }}</span>
+          </div>
+          @if (itemsForDay(day).length === 0) {
+            <p class="text-[11px] text-slate-400">Free</p>
+          } @else {
+            <ul class="space-y-1.5">
+              @for (item of itemsForDay(day); track item.id + item.sourceType) {
+                <li class="rounded-md px-2 py-1.5 text-[11px] space-y-0.5" [class]="badgeClass(item.sourceType)">
+                  <p class="font-medium truncate">{{ item.title }}</p>
+                  <p class="opacity-80">
+                    @if (item.startTime) { {{ item.startTime.slice(0, 5) }} } @else { All day } · {{ item.sourceType.replace('_', ' ') }}
+                  </p>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      }
+    </div>
+  } @else {
+    <ul class="divide-y divide-slate-100 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+      @for (item of feed(); track item.id + item.sourceType) {
+        <li class="px-4 py-3 flex items-center justify-between text-sm">
+          <div class="flex items-center gap-2.5">
+            <span class="px-2 py-0.5 rounded text-[11px] font-medium" [class]="badgeClass(item.sourceType)">{{ item.sourceType.replace('_', ' ') }}</span>
+            <span class="font-medium">{{ item.title }}</span>
+          </div>
+          <span class="text-xs text-slate-500">{{ item.date }} @if (item.startTime) { · {{ item.startTime.slice(0, 5) }} }</span>
+        </li>
+      }
+    </ul>
+  }
+</div>

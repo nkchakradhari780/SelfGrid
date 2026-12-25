@@ -14,5 +14,17 @@ public sealed class TaskItem : BaseEntity
     public string Status { get; set; } = "todo"; // todo, in_progress, completed, archived
     public DateOnly? DueDate { get; set; }
     public int? EstimatedMinutes { get; set; }
+    public bool IsRecurring { get; set; }
+    public string? RecurrenceRule { get; set; } // daily, weekly, weekdays
     public DateTimeOffset? CompletedAtUtc { get; set; }
+}
+
+public sealed class TaskChecklistItem
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid OwnerId { get; set; }
+    public Guid TaskId { get; set; }
+    public string Text { get; set; } = string.Empty;
+    public bool IsDone { get; set; }
+    public int OrderIndex { get; set; }
 }

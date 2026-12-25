@@ -1,43 +1,83 @@
-    <div class="max-w-4xl space-y-6">
-      <div class="flex items-center justify-between">
-        <h1 class="text-2xl font-bold">AI Assistant</h1>
-        <button (click)="newConversation()" class="rounded-lg bg-slate-900 dark:bg-slate-100 dark:text-slate-900 text-white px-3 py-1.5 text-xs font-medium">
-          New Chat
-        </button>
-      </div>
+<div class="max-w-6xl mx-auto space-y-6">
+  <div class="flex items-center justify-between">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight">AI Assistant &amp; Proposals</h1>
+      <p class="text-sm text-slate-500 mt-0.5">Ask for a plan or task—every mutation requires your explicit approval.</p>
+    </div>
+    <button (click)="newConversation()" class="rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-4 py-2 text-xs font-medium">
+      New Chat
+    </button>
+  </div>
 
+  <div class="grid grid-cols-1 lg:grid-cols-4 gap-5">
+    <!-- Conversation Sidebar -->
+    <aside class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 space-y-2 text-xs">
+      <p class="px-2 font-semibold uppercase tracking-wider text-slate-400">Conversations</p>
+      <ul class="space-y-1">
+        @for (c of conversations(); track c.id) {
+          <li>
+            <button
+              type="button"
+              (click)="selectConversation(c)"
+              [class]="activeConversation()?.id === c.id ? 'w-full text-left px-2.5 py-2 rounded-lg bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-medium' : 'w-full text-left px-2.5 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800'"
+            >
+              <span class="block truncate">{{ c.title }}</span>
+              <span class="text-[10px] opacity-70">{{ c.modelId }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+    </aside>
+
+    <!-- Chat + Proposals -->
+    <div class="lg:col-span-3 space-y-5">
       @if (activeConversation(); as conv) {
-        <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-4">
-          <div class="space-y-2 max-h-80 overflow-y-auto">
+        <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
+          <div class="space-y-3 max-h-80 overflow-y-auto pr-1">
+            @if (messages().length === 0) {
+              <p class="text-xs text-slate-400 text-center py-8">Try: "Create a weekly plan" or "Add a task to study System Design".</p>
+            }
             @for (m of messages(); track m.id) {
-              <div [class]="m.role === 'user' ? 'text-right' : 'text-left'">
-                <span class="inline-block rounded-lg px-3 py-2 text-sm" [class]="m.role === 'user' ? 'bg-slate-900 text-white' : 'bg-slate-100 dark:bg-slate-800'">
+              <div [class]="m.role === 'user' ? 'flex justify-end' : 'flex justify-start'">
+                <div class="max-w-[80%] rounded-xl px-4 py-2.5 text-sm" [class]="m.role === 'user' ? 'bg-slate-900 text-white dark:bg-indigo-600' : 'bg-slate-100 dark:bg-slate-800'">
                   {{ m.content }}
-                </span>
+                </div>
               </div>
             }
           </div>
 
-          @if (pendingProposal(); as prop) {
-            <div class="rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/30 p-3 space-y-2 text-sm">
-              <p class="font-semibold">Proposed Action: {{ prop.summary }}</p>
-              <pre class="text-xs overflow-x-auto bg-white/70 dark:bg-slate-900 p-2 rounded">{{ prop.diffJson }}</pre>
-              @if (prop.status === 'pending') {
-                <div class="flex gap-2">
-                  <button (click)="approve(prop)" class="rounded bg-emerald-600 text-white px-3 py-1 text-xs">Approve</button>
-                  <button (click)="reject(prop)" class="rounded bg-rose-600 text-white px-3 py-1 text-xs">Reject</button>
-                </div>
-              } @else {
-                <p class="text-xs font-medium">Status: {{ prop.status }}</p>
-              }
-            </div>
-          }
-
-          <form (ngSubmit)="send()" class="flex gap-2">
-            <input [(ngModel)]="input" name="input" placeholder="Ask AI to generate a weekly plan..." required class="flex-1 rounded-lg border px-3 py-2 text-sm bg-transparent" />
-            <button type="submit" class="rounded-lg bg-slate-900 dark:bg-slate-100 dark:text-slate-900 text-white px-4 py-2 text-sm">Send</button>
+          <form (ngSubmit)="send()" class="flex gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <input [(ngModel)]="input" name="input" placeholder="Ask AI to create a plan or task..." required class="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 px-3.5 py-2 text-sm bg-transparent" />
+            <button type="submit" class="rounded-lg bg-indigo-600 text-white px-5 py-2 text-sm font-medium">Send</button>
           </form>
         </div>
       }
+
+      <!-- Proposals Inbox -->
+      <section class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
+        <h2 class="text-sm font-semibold">Action Proposals Inbox</h2>
+        @if (proposals().length === 0) {
+          <p class="text-xs text-slate-500">No proposals yet.</p>
+        } @else {
+          <ul class="space-y-3">
+            @for (prop of proposals(); track prop.id) {
+              <li class="rounded-lg border border-slate-200 dark:border-slate-700 p-3.5 space-y-2 text-xs">
+                <div class="flex items-center justify-between">
+                  <span class="font-semibold">{{ prop.proposalType }}: {{ prop.summary }}</span>
+                  <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-medium">{{ prop.status }}</span>
+                </div>
+                <pre class="bg-slate-50 dark:bg-slate-800/60 p-2.5 rounded overflow-x-auto">{{ prop.diffJson }}</pre>
+                @if (prop.status === 'pending') {
+                  <div class="flex gap-2">
+                    <button (click)="approve(prop)" class="rounded-md bg-emerald-600 text-white px-3 py-1 font-medium">Approve &amp; Execute</button>
+                    <button (click)="reject(prop)" class="rounded-md bg-rose-600 text-white px-3 py-1 font-medium">Reject</button>
+                  </div>
+                }
+              </li>
+            }
+          </ul>
+        }
+      </section>
     </div>
-  
+  </div>
+</div>

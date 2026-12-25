@@ -1,7 +1,0 @@
-# AI project assistant and external integrations
-Requirement PP-07.
-- AI can brainstorm ideas, compare feasibility, propose scope/MVP, break down work, estimate effort with uncertainty, identify dependencies, propose architecture and learning resources, create draft milestones/tasks, review progress and suggest next action.
-- Tools: ListProjects, GetProject, CreateProjectDraft, ProposeProjectPlan, LogProjectWork, GetProjectProgress, ProposeMilestoneChange, GetProjectBudget, GenerateProjectReview. Each validates ownership, typed inputs, permissions, risk, idempotency and audit trail. Reuse existing task/finance tools for mutations.
-- Approval required for new major commitments, bulk changes, deletion, scope/deadline changes and budget changes. Bind approval to exact proposal version; reject stale proposals. No automatic code execution, remote pushes, deployment or purchases.
-- MVP supports manual repository, issue, PR, commit, demo and documentation links. Later optional GitHub/GitLab integration requires explicit authorization, least privilege and documented scopes; no credentials in logs. External events deduplicated by provider/event ID; do not infer work duration from commits. Treat external content as untrusted.
-Acceptance: agent proposes a roadmap and user approves once; tasks persist once. Deny cross-user tool calls, stale approvals and injected instructions in repository content. Provider outage leaves manual workflow usable.

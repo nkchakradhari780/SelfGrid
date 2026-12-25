@@ -57,6 +57,37 @@ public sealed class PlanningService(AppDbContext db) : IPlanningService
     public async Task<IReadOnlyList<Plan>> ListPlansAsync(Guid ownerId, CancellationToken ct) =>
         await db.Plans.Where(p => p.OwnerId == ownerId).OrderByDescending(p => p.StartDate).ToListAsync(ct);
 
+    public async Task<IReadOnlyList<ScheduleBlock>> ListBlocksAsync(Guid ownerId, DateOnly date, CancellationToken ct) =>
+        await db.ScheduleBlocks
+            .Where(b => b.OwnerId == ownerId && b.Date == date)
+            .OrderBy(b => b.StartTime)
+            .ToListAsync(ct);
+
+    public async Task<DailyCapacityDto> GetCapacityAsync(Guid ownerId, DateOnly date, CancellationToken ct)
+    {
+        var profile = await db.UserProfiles
+            .Where(p => p.UserId == ownerId)
+            .Select(p => new { p.WorkStartTime, p.WorkEndTime, p.CommuteMinutes, p.SleepTargetMinutes })
+            .FirstOrDefaultAsync(ct);
+
+        int sleep = profile?.SleepTargetMinutes ?? 450;
+        int work = profile is not null
+            ? Math.Max(0, (int)(profile.WorkEndTime.ToTimeSpan() - profile.WorkStartTime.ToTimeSpan()).TotalMinutes)
+            : 540;
+        int commute = (profile?.CommuteMinutes ?? 30) * 2;
+        int protectedWork = work + commute;
+
+        var blocks = await db.ScheduleBlocks
+            .Where(b => b.OwnerId == ownerId && b.Date == date)
+            .Select(b => new { b.StartTime, b.EndTime })
+            .ToListAsync(ct);
+
+        int planned = blocks.Sum(b => Math.Max(0, (int)(b.EndTime.ToTimeSpan() - b.StartTime.ToTimeSpan()).TotalMinutes));
+        int remaining = Math.Max(0, 1440 - sleep - protectedWork - planned);
+
+        return new DailyCapacityDto(date, 1440, sleep, protectedWork, planned, remaining);
+    }
+
     public async Task<Plan> CreatePlanAsync(Guid ownerId, CreatePlanRequest request, CancellationToken ct)
     {
         if (request.EndDate < request.StartDate)

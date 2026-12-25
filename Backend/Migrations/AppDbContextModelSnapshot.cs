@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225093624_Phase8Administration";
+    public override string LastMigrationId => "20261225114222_GoalHierarchyAndRecurring";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -660,12 +660,21 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("OwnerId")
                     .HasColumnType("uuid");
 
+                b.Property<Guid?>("ProjectId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid?>("SkillId")
+                    .HasColumnType("uuid");
+
                 b.Property<DateTimeOffset>("StartedAtUtc")
                     .HasColumnType("timestamp with time zone");
 
                 b.Property<string>("Status")
                     .IsRequired()
                     .HasColumnType("text");
+
+                b.Property<Guid?>("TaskId")
+                    .HasColumnType("uuid");
 
                 b.Property<string>("Title")
                     .IsRequired()
@@ -748,6 +757,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("OwnerId")
                     .HasColumnType("uuid");
 
+                b.Property<Guid?>("ParentGoalId")
+                    .HasColumnType("uuid");
+
                 b.Property<decimal>("ProgressPercent")
                     .HasColumnType("numeric");
 
@@ -828,6 +840,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<int>("CurrentStreak")
                     .HasColumnType("integer");
+
+                b.Property<Guid?>("GoalId")
+                    .HasColumnType("uuid");
 
                 b.Property<bool>("IsPaused")
                     .HasColumnType("boolean");
@@ -2304,6 +2319,35 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("period_reviews", "reviews");
             });
 
+        modelBuilder.Entity("Backend.Modules.Tasks.Domain.TaskChecklistItem", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<bool>("IsDone")
+                    .HasColumnType("boolean");
+
+                b.Property<int>("OrderIndex")
+                    .HasColumnType("integer");
+
+                b.Property<Guid>("OwnerId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("TaskId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Text")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OwnerId", "TaskId");
+
+                b.ToTable("task_checklist_items", "tasks");
+            });
+
         modelBuilder.Entity("Backend.Modules.Tasks.Domain.TaskItem", b =>
             {
                 b.Property<Guid>("Id")
@@ -2328,6 +2372,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid?>("GoalId")
                     .HasColumnType("uuid");
 
+                b.Property<bool>("IsRecurring")
+                    .HasColumnType("boolean");
+
                 b.Property<string>("LifeArea")
                     .IsRequired()
                     .HasColumnType("text");
@@ -2341,6 +2388,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<Guid?>("ProjectId")
                     .HasColumnType("uuid");
+
+                b.Property<string>("RecurrenceRule")
+                    .HasColumnType("text");
 
                 b.Property<string>("Status")
                     .IsRequired()

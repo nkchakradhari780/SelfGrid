@@ -1,31 +1,39 @@
-    <div class="max-w-3xl space-y-6">
-      <h1 class="text-2xl font-bold">Personal Projects</h1>
+<div class="max-w-4xl mx-auto space-y-6">
+  <div>
+    <h1 class="text-2xl font-bold">Personal Projects</h1>
+    <p class="text-sm text-slate-500 mt-0.5">Ship personal projects with daily targets and work-session logs.</p>
+  </div>
 
-      <form (ngSubmit)="create()" class="flex gap-2">
-        <input
-          [(ngModel)]="newName"
-          name="newName"
-          placeholder="New project name..."
-          required
-          class="flex-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm"
-        />
-        <button type="submit" class="rounded-lg bg-slate-900 dark:bg-slate-100 dark:text-slate-900 text-white px-4 py-2 text-sm font-medium">
-          Create
-        </button>
-      </form>
+  <form (ngSubmit)="create()" class="flex gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2 shadow-xs">
+    <input
+      [(ngModel)]="newName"
+      name="newName"
+      placeholder="New project name..."
+      required
+      class="flex-1 bg-transparent px-3 py-2 text-sm focus:outline-none"
+    />
+    <button type="submit" class="rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-5 py-2 text-sm font-medium hover:opacity-90 transition">
+      Create Project
+    </button>
+  </form>
 
-      <ul class="space-y-2">
-        @for (p of projects(); track p.id) {
-          <li class="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 text-sm flex items-center justify-between">
-            <div>
-              <span class="font-medium">{{ p.name }}</span>
-              <span class="ml-2 text-xs text-slate-500">{{ p.status }} · Target {{ p.dailyTargetMinutes }}m/day</span>
-            </div>
-            <button (click)="logWork(p)" class="rounded border border-slate-300 dark:border-slate-700 px-2.5 py-1 text-xs">
-              +30m Work
-            </button>
-          </li>
-        }
-      </ul>
+  @if (projects().length === 0) {
+    <div class="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center text-sm text-slate-500">
+      No projects yet. Create one above to start logging work sessions.
     </div>
-  
+  } @else {
+    <ul class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      @for (p of projects(); track p.id) {
+        <li class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 text-sm shadow-xs flex items-center justify-between gap-3">
+          <div>
+            <a [routerLink]="['/projects', p.id]" class="font-semibold hover:underline">{{ p.name }}</a>
+            <p class="text-xs text-slate-500 mt-1">{{ p.status }} · Target {{ p.dailyTargetMinutes }}m/day</p>
+          </div>
+          <button (click)="logWork(p)" class="rounded-lg bg-slate-900 dark:bg-slate-100 dark:text-slate-900 text-white px-3 py-1.5 text-xs font-medium hover:opacity-90 transition">
+            +30m Work
+          </button>
+        </li>
+      }
+    </ul>
+  }
+</div>

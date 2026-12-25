@@ -152,36 +152,103 @@ public sealed class AnalyticsService(AppDbContext db) : IAnalyticsService
             .ToListAsync(ct);
     }
 
-    public async Task<DashboardSummaryDto> GetDashboardAsync(Guid ownerId, CancellationToken ct)
+    public async Task<DashboardSummaryDto> GetDashboardAsync(Guid ownerId, DateOnly? date, CancellationToken ct)
     {
-        var tz = await db.UserProfiles
+        var profile = await db.UserProfiles
             .Where(p => p.UserId == ownerId)
-            .Select(p => p.TimezoneId)
-            .FirstOrDefaultAsync(ct) ?? "Asia/Kolkata";
+            .Select(p => new
+            {
+                p.TimezoneId,
+                p.WorkStartTime,
+                p.WorkEndTime,
+                p.CommuteMinutes,
+                p.DailyStudyMinutes
+            })
+            .FirstOrDefaultAsync(ct);
 
-        var today = GetLocalToday(tz);
+        var tz = profile?.TimezoneId ?? "Asia/Kolkata";
+        var selectedDate = date ?? GetLocalToday(tz);
 
         var totalXp = Math.Max(0, await db.XpEntries.Where(x => x.OwnerId == ownerId).SumAsync(x => x.Amount, ct));
         var level = (totalXp / 500) + 1;
-        var openTasks = await db.Tasks.CountAsync(t => t.OwnerId == ownerId && t.Status != "completed" && t.Status != "archived", ct);
+        var openTasksCount = await db.Tasks.CountAsync(t => t.OwnerId == ownerId && t.Status != "completed" && t.Status != "archived", ct);
         var completedToday = await db.ActivityProjections.CountAsync(
-            a => a.OwnerId == ownerId && a.LocalDate == today && a.SourceModule == "tasks" && a.Status == "completed", ct);
+            a => a.OwnerId == ownerId && a.LocalDate == selectedDate && a.SourceModule == "tasks" && a.Status == "completed", ct);
         var activeGoals = await db.Goals.CountAsync(g => g.OwnerId == ownerId && g.Status == "active", ct);
         var activeProjects = await db.Projects.CountAsync(p => p.OwnerId == ownerId && p.Status == "active", ct);
         var todayActivities = await db.ActivityProjections.CountAsync(
-            a => a.OwnerId == ownerId && a.LocalDate == today && a.Visibility != "hidden", ct);
+            a => a.OwnerId == ownerId && a.LocalDate == selectedDate && a.Visibility != "hidden", ct);
+
+        var studySeconds = await db.ActivityProjections
+            .Where(a => a.OwnerId == ownerId
+                        && a.LocalDate == selectedDate
+                        && a.Status == "completed"
+                        && (a.SourceModule == "learning" || a.SourceModule == "focus" || a.SourceModule == "projects"))
+            .SumAsync(a => a.DurationSeconds ?? 0, ct);
+
+        var scheduleBlocks = await db.ScheduleBlocks
+            .Where(b => b.OwnerId == ownerId && b.Date == selectedDate)
+            .OrderBy(b => b.StartTime)
+            .Select(b => new DashboardScheduleBlockDto(b.Id, b.Title, b.LifeArea, b.StartTime, b.EndTime))
+            .ToListAsync(ct);
+
+        var tasks = await db.Tasks
+            .Where(t => t.OwnerId == ownerId && t.Status != "archived"
+                        && (t.DueDate == null || t.DueDate <= selectedDate || t.Status == "completed"))
+            .OrderBy(t => t.Status == "completed")
+            .ThenBy(t => t.DueDate)
+            .ThenByDescending(t => t.CreatedAtUtc)
+            .Take(15)
+            .Select(t => new DashboardTaskDto(t.Id, t.Title, t.Priority, t.Status, t.DueDate, t.EstimatedMinutes, t.Version))
+            .ToListAsync(ct);
+
+        var activeHabits = await db.Habits
+            .Where(h => h.OwnerId == ownerId && !h.IsPaused)
+            .OrderBy(h => h.Name)
+            .ToListAsync(ct);
+
+        var habitLogs = await db.HabitLogs
+            .Where(l => l.OwnerId == ownerId && l.LocalDate == selectedDate)
+            .ToDictionaryAsync(l => l.HabitId, ct);
+
+        var habits = activeHabits.Select(h =>
+        {
+            habitLogs.TryGetValue(h.Id, out var log);
+            var loggedVal = log?.Value ?? 0m;
+            var isRest = log?.IsRestDay ?? false;
+            var completed = !isRest && log is not null && loggedVal >= h.TargetValue;
+            return new DashboardHabitDto(h.Id, h.Name, h.TargetValue, h.Unit, h.CurrentStreak, loggedVal, isRest, completed);
+        }).ToList();
 
         var recent = await db.ActivityProjections
-            .Where(a => a.OwnerId == ownerId && a.Visibility != "hidden")
+            .Where(a => a.OwnerId == ownerId && a.LocalDate == selectedDate && a.Visibility != "hidden")
             .OrderByDescending(a => a.OccurredAtUtc)
-            .Take(10)
+            .Take(15)
             .Select(a => new ActivityDto(
                 a.Id, a.SourceModule, a.SourceType, a.SourceId, a.ActivityKind,
                 a.LifeArea, a.Title, a.OccurredAtUtc, a.LocalDate, a.DurationSeconds, a.Status, a.SourceVersion))
             .ToListAsync(ct);
 
         return new DashboardSummaryDto(
-            today, totalXp, level, openTasks, completedToday, activeGoals, activeProjects, todayActivities, recent);
+            TodayLocalDate: selectedDate,
+            TimezoneId: tz,
+            AsOfUtc: DateTimeOffset.UtcNow,
+            WorkStartTime: profile?.WorkStartTime ?? new TimeOnly(9, 30),
+            WorkEndTime: profile?.WorkEndTime ?? new TimeOnly(18, 30),
+            CommuteMinutes: profile?.CommuteMinutes ?? 30,
+            DailyStudyMinutesTarget: profile?.DailyStudyMinutes ?? 180,
+            StudyMinutesActual: studySeconds / 60,
+            TotalXp: totalXp,
+            Level: level,
+            OpenTasksCount: openTasksCount,
+            CompletedTasksToday: completedToday,
+            ActiveGoalsCount: activeGoals,
+            ActiveProjectsCount: activeProjects,
+            TodayActivityCount: todayActivities,
+            ScheduleBlocks: scheduleBlocks,
+            Tasks: tasks,
+            Habits: habits,
+            RecentActivities: recent);
     }
 
     private static DateOnly GetLocalToday(string timezoneId)

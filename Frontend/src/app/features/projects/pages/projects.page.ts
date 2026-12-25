@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { API_BASE_URL } from '../../../core/config/api.config';
 
 interface ProjectDto {
@@ -13,7 +14,7 @@ interface ProjectDto {
 @Component({
   selector: 'app-projects-page',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   templateUrl: './projects.page.html',
   styleUrl: './projects.page.scss',
 })

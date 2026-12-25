@@ -6,7 +6,10 @@ namespace Backend.Modules.Focus.Application;
 public sealed record StartFocusRequest(
     [Required, MaxLength(160)] string Title,
     [MaxLength(32)] string Mode = "pomodoro",
-    [MaxLength(64)] string LifeArea = "focus");
+    [MaxLength(64)] string LifeArea = "focus",
+    Guid? TaskId = null,
+    Guid? ProjectId = null,
+    Guid? SkillId = null);
 
 public interface IFocusService
 {

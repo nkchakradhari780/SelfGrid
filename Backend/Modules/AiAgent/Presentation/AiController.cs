@@ -29,6 +29,11 @@ public sealed class AiController(IAiAgentService aiAgentService, ICurrentUser cu
         Guid conversationId, [FromBody] SendMessageRequest request, CancellationToken ct) =>
         Ok(await aiAgentService.SendMessageAsync(currentUser.GetRequiredUserId(), conversationId, request, ct));
 
+    [HttpGet("actions")]
+    public async Task<ActionResult<IReadOnlyList<AiProposal>>> ListProposals(
+        [FromQuery] string? status = null, CancellationToken ct = default) =>
+        Ok(await aiAgentService.ListProposalsAsync(currentUser.GetRequiredUserId(), status, ct));
+
     [HttpPost("actions/{proposalId:guid}/approve")]
     public async Task<ActionResult<ApproveProposalResponse>> Approve(Guid proposalId, CancellationToken ct) =>
         Ok(await aiAgentService.ApproveProposalAsync(currentUser.GetRequiredUserId(), proposalId, ct));

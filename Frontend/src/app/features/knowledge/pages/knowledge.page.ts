@@ -20,8 +20,11 @@ interface BookDto {
 export class KnowledgePage implements OnInit {
   private readonly http = inject(HttpClient);
   readonly books = signal<BookDto[]>([]);
+  readonly notes = signal<{ id: string; title: string; content: string }[]>([]);
   title = '';
   totalPages = 250;
+  noteTitle = '';
+  noteContent = '';
 
   ngOnInit(): void {
     this.load();
@@ -29,6 +32,7 @@ export class KnowledgePage implements OnInit {
 
   load(): void {
     this.http.get<BookDto[]>(`${API_BASE_URL}/knowledge/books`).subscribe((res) => this.books.set(res));
+    this.http.get<{ id: string; title: string; content: string }[]>(`${API_BASE_URL}/knowledge/notes`).subscribe((res) => this.notes.set(res));
   }
 
   addBook(): void {
@@ -37,6 +41,17 @@ export class KnowledgePage implements OnInit {
       .post(`${API_BASE_URL}/knowledge/books`, { title: this.title.trim(), totalPages: this.totalPages })
       .subscribe(() => {
         this.title = '';
+        this.load();
+      });
+  }
+
+  addNote(): void {
+    if (!this.noteTitle.trim() || !this.noteContent.trim()) return;
+    this.http
+      .post(`${API_BASE_URL}/knowledge/notes`, { title: this.noteTitle.trim(), content: this.noteContent.trim() })
+      .subscribe(() => {
+        this.noteTitle = '';
+        this.noteContent = '';
         this.load();
       });
   }

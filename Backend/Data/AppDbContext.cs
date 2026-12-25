@@ -44,6 +44,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<ScheduleBlock> ScheduleBlocks => Set<ScheduleBlock>();
     public DbSet<TargetVersion> TargetVersions => Set<TargetVersion>();
     public DbSet<TaskItem> Tasks => Set<TaskItem>();
+    public DbSet<TaskChecklistItem> TaskChecklistItems => Set<TaskChecklistItem>();
     public DbSet<Habit> Habits => Set<Habit>();
     public DbSet<HabitLog> HabitLogs => Set<HabitLog>();
     public DbSet<CalendarEvent> CalendarEvents => Set<CalendarEvent>();
@@ -199,6 +200,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasKey(x => x.Id);
             e.HasIndex(x => new { x.OwnerId, x.Status, x.DueDate });
             e.Property(x => x.Version).IsConcurrencyToken();
+        });
+        modelBuilder.Entity<TaskChecklistItem>(e =>
+        {
+            e.ToTable("task_checklist_items", "tasks");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.OwnerId, x.TaskId });
         });
 
         modelBuilder.Entity<Habit>(e =>

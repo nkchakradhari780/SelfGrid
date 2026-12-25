@@ -1,8 +1,0 @@
-# Mission 90 — configurable acceptance scenario
-Requirement INT-14. Optional template, not hardcoded user data. Start date configurable; 90 consecutive calendar days, three 30-day phases: foundation, consistency, execution. User may pause or revise with version history.
-
-Example daily capacity: 180 minutes technical learning plus separate 30 minutes fitness; protect sleep, office hours, commute, cooking and household tasks. Communication and reading scheduled separately only if capacity permits. Example weekly rotation: Monday Playwright, Tuesday AI/ML, Wednesday system design, Thursday Flutter, Friday DSA, Saturday practical project/revision, Sunday review and flexible catch-up/rest. Split sessions as needed; user approves actual schedule. No assumed commute or rent amount.
-
-Example log: 60 minutes Playwright locator practice, 30 minutes fitness, 10 pages reading, 15 minutes speaking practice, INR 120 groceries, 20 minutes Instagram (manual). Link technical session to topic, task, goal and mission. Daily review shows actual learning 60/180 minutes, fitness 30/30, reading and speaking results, expense and screen time; remaining learning is 120 minutes, not automatically failure before day ends. Weekly and monthly views aggregate these same records. AI proposes next topic and a realistic adjustment if capacity changes.
-
-Acceptance: onboarding captures work/commute/cooking availability, AI previews a conflict-free plan, user approves, logs example activities, sees individual histories and unified reports, reviews progress and approves a revised schedule. Verify all totals, ownership and no double counting.
