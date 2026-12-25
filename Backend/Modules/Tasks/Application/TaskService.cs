@@ -4,6 +4,7 @@ using Backend.BuildingBlocks.Exceptions;
 using Backend.BuildingBlocks.Outbox;
 using Backend.Data;
 using Backend.Modules.Analytics.Application;
+using Backend.Modules.Gamification.Application;
 using Backend.Modules.Tasks.Domain;
 using Microsoft.EntityFrameworkCore;
 
@@ -24,7 +25,10 @@ public sealed record TaskDto(
     string LifeArea, string Priority, string Status, DateOnly? DueDate,
     int? EstimatedMinutes, DateTimeOffset? CompletedAtUtc, int Version);
 
-public sealed class TaskService(AppDbContext db, IActivityService activityService) : ITaskService
+public sealed class TaskService(
+    AppDbContext db,
+    IActivityService activityService,
+    IGamificationService gamificationService) : ITaskService
 {
     public async Task<IReadOnlyList<TaskDto>> ListAsync(Guid ownerId, string? status, DateOnly? dueDate, CancellationToken ct)
     {
@@ -108,6 +112,9 @@ public sealed class TaskService(AppDbContext db, IActivityService activityServic
             EventType = "Tasks.TaskCompleted",
             Payload = JsonSerializer.Serialize(new { task.Id, task.OwnerId, task.CompletedAtUtc })
         });
+
+        await gamificationService.AwardXpAsync(
+            ownerId, "tasks", task.Id, $"task:{task.Id}", 25, $"Completed task: {task.Title}", ct);
 
         await db.SaveChangesAsync(ct);
         return Map(task);

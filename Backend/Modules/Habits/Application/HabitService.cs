@@ -3,6 +3,7 @@ using System.Text.Json;
 using Backend.BuildingBlocks.Outbox;
 using Backend.Data;
 using Backend.Modules.Analytics.Application;
+using Backend.Modules.Gamification.Application;
 using Backend.Modules.Habits.Domain;
 using Microsoft.EntityFrameworkCore;
 
@@ -22,7 +23,10 @@ public sealed record LogHabitRequest(
     bool IsRestDay = false,
     [MaxLength(500)] string? Notes = null);
 
-public sealed class HabitService(AppDbContext db, IActivityService activityService) : IHabitService
+public sealed class HabitService(
+    AppDbContext db,
+    IActivityService activityService,
+    IGamificationService gamificationService) : IHabitService
 {
     public async Task<IReadOnlyList<Habit>> ListAsync(Guid ownerId, CancellationToken ct) =>
         await db.Habits.Where(h => h.OwnerId == ownerId).OrderBy(h => h.Name).ToListAsync(ct);
@@ -105,6 +109,9 @@ public sealed class HabitService(AppDbContext db, IActivityService activityServi
                 TimezoneId: tz,
                 DurationSeconds: habit.MetricKind == "duration" ? (int)(request.Value * 60) : null,
                 Status: "completed"), ct);
+
+            await gamificationService.AwardXpAsync(
+                ownerId, "habits", habit.Id, $"habit:{habit.Id}:{request.LocalDate:yyyy-MM-dd}", 15, $"Habit: {habit.Name}", ct);
         }
 
         db.OutboxMessages.Add(new OutboxMessage

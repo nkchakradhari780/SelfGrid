@@ -4,6 +4,7 @@ using Backend.BuildingBlocks.Exceptions;
 using Backend.BuildingBlocks.Outbox;
 using Backend.Data;
 using Backend.Modules.Analytics.Application;
+using Backend.Modules.Gamification.Application;
 using Backend.Modules.Projects.Domain;
 using Microsoft.EntityFrameworkCore;
 
@@ -31,7 +32,10 @@ public sealed record LogProjectWorkRequest(
     Guid? LinkedTaskId = null,
     Guid? LinkedSkillId = null);
 
-public sealed class ProjectService(AppDbContext db, IActivityService activityService) : IProjectService
+public sealed class ProjectService(
+    AppDbContext db,
+    IActivityService activityService,
+    IGamificationService gamificationService) : IProjectService
 {
     public async Task<IReadOnlyList<Project>> ListAsync(Guid ownerId, string? status, CancellationToken ct)
     {
@@ -139,6 +143,9 @@ public sealed class ProjectService(AppDbContext db, IActivityService activitySer
             EventType = "Projects.ProjectWorkLogged",
             Payload = JsonSerializer.Serialize(new { project.Id, SessionId = session.Id, request.DurationMinutes })
         });
+
+        await gamificationService.AwardXpAsync(
+            ownerId, "projects", session.Id, $"project_work:{session.Id}", 30, $"Project work: {project.Name}", ct);
 
         await db.SaveChangesAsync(ct);
         return session;

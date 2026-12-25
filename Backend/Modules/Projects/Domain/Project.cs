@@ -41,3 +41,29 @@ public sealed class ProjectWorkSession : BaseEntity
     public int DurationMinutes { get; set; }
     public DateTimeOffset OccurredAtUtc { get; set; }
 }
+
+public sealed class ProjectDeliverable : BaseEntity
+{
+    public Guid OwnerId { get; set; }
+    public Guid ProjectId { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public string Status { get; set; } = "planned"; // planned, in_progress, delivered
+}
+
+public sealed class ProjectRelease : BaseEntity
+{
+    public Guid OwnerId { get; set; }
+    public Guid ProjectId { get; set; }
+    public string VersionTag { get; set; } = string.Empty;
+    public string? Notes { get; set; }
+    public DateTimeOffset ReleasedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+}
+
+public sealed class ProjectRisk : BaseEntity
+{
+    public Guid OwnerId { get; set; }
+    public Guid ProjectId { get; set; }
+    public string Description { get; set; } = string.Empty;
+    public string Severity { get; set; } = "medium"; // low, medium, high
+    public string Status { get; set; } = "open"; // open, mitigated, closed
+}

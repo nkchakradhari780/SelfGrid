@@ -2,10 +2,15 @@ using Backend.BuildingBlocks.Outbox;
 using Backend.Modules.AiAgent.Domain;
 using Backend.Modules.Analytics.Domain;
 using Backend.Modules.Calendar.Domain;
+using Backend.Modules.Finance.Domain;
+using Backend.Modules.Focus.Domain;
+using Backend.Modules.Gamification.Domain;
 using Backend.Modules.Goals.Domain;
 using Backend.Modules.Habits.Domain;
 using Backend.Modules.Identity.Domain;
+using Backend.Modules.Learning.Domain;
 using Backend.Modules.Planning.Domain;
+using Backend.Modules.ProfessionalDevelopment.Domain;
 using Backend.Modules.Profiles.Domain;
 using Backend.Modules.Projects.Domain;
 using Backend.Modules.Tasks.Domain;
@@ -47,6 +52,23 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<AiMemory> AiMemories => Set<AiMemory>();
     public DbSet<AiProposal> AiProposals => Set<AiProposal>();
     public DbSet<AiToolExecution> AiToolExecutions => Set<AiToolExecution>();
+
+    // Phase 4: Gamification, Learning, Finance
+    public DbSet<XpEntry> XpEntries => Set<XpEntry>();
+    public DbSet<Skill> Skills => Set<Skill>();
+    public DbSet<LearningSession> LearningSessions => Set<LearningSession>();
+    public DbSet<FinanceAccount> FinanceAccounts => Set<FinanceAccount>();
+    public DbSet<FinanceTransaction> FinanceTransactions => Set<FinanceTransaction>();
+    public DbSet<FinanceBudget> FinanceBudgets => Set<FinanceBudget>();
+
+    // Phase 5: Focus, Professional Development, Learning & Projects Lifecycle
+    public DbSet<FocusSession> FocusSessions => Set<FocusSession>();
+    public DbSet<PracticeSession> PracticeSessions => Set<PracticeSession>();
+    public DbSet<LearningTopic> LearningTopics => Set<LearningTopic>();
+    public DbSet<LearningAssessment> LearningAssessments => Set<LearningAssessment>();
+    public DbSet<ProjectDeliverable> ProjectDeliverables => Set<ProjectDeliverable>();
+    public DbSet<ProjectRelease> ProjectReleases => Set<ProjectRelease>();
+    public DbSet<ProjectRisk> ProjectRisks => Set<ProjectRisk>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -191,5 +213,20 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.Entity<AiMemory>(e => { e.ToTable("ai_memories", "ai_agent"); e.HasKey(x => x.Id); e.HasIndex(x => x.OwnerId); });
         modelBuilder.Entity<AiProposal>(e => { e.ToTable("ai_proposals", "ai_agent"); e.HasKey(x => x.Id); e.HasIndex(x => new { x.OwnerId, x.Status }); });
         modelBuilder.Entity<AiToolExecution>(e => { e.ToTable("ai_tool_executions", "ai_agent"); e.HasKey(x => x.Id); e.HasIndex(x => new { x.OwnerId, x.IdempotencyKey }).IsUnique(); });
+
+        modelBuilder.Entity<XpEntry>(e => { e.ToTable("xp_entries", "gamification"); e.HasKey(x => x.Id); e.HasIndex(x => new { x.OwnerId, x.RewardKey }).IsUnique(); });
+        modelBuilder.Entity<Skill>(e => { e.ToTable("skills", "learning"); e.HasKey(x => x.Id); e.HasIndex(x => x.OwnerId); });
+        modelBuilder.Entity<LearningSession>(e => { e.ToTable("learning_sessions", "learning"); e.HasKey(x => x.Id); e.HasIndex(x => new { x.OwnerId, x.SkillId }); });
+        modelBuilder.Entity<FinanceAccount>(e => { e.ToTable("accounts", "finance"); e.HasKey(x => x.Id); e.HasIndex(x => x.OwnerId); });
+        modelBuilder.Entity<FinanceTransaction>(e => { e.ToTable("transactions", "finance"); e.HasKey(x => x.Id); e.HasIndex(x => new { x.OwnerId, x.LocalDate }); });
+        modelBuilder.Entity<FinanceBudget>(e => { e.ToTable("budgets", "finance"); e.HasKey(x => x.Id); e.HasIndex(x => new { x.OwnerId, x.Category, x.Year, x.Month }).IsUnique(); });
+
+        modelBuilder.Entity<FocusSession>(e => { e.ToTable("focus_sessions", "focus"); e.HasKey(x => x.Id); e.HasIndex(x => new { x.OwnerId, x.StartedAtUtc }); });
+        modelBuilder.Entity<PracticeSession>(e => { e.ToTable("practice_sessions", "professional_development"); e.HasKey(x => x.Id); e.HasIndex(x => new { x.OwnerId, x.OccurredAtUtc }); });
+        modelBuilder.Entity<LearningTopic>(e => { e.ToTable("learning_topics", "learning"); e.HasKey(x => x.Id); e.HasIndex(x => new { x.OwnerId, x.SkillId }); });
+        modelBuilder.Entity<LearningAssessment>(e => { e.ToTable("learning_assessments", "learning"); e.HasKey(x => x.Id); e.HasIndex(x => new { x.OwnerId, x.SkillId }); });
+        modelBuilder.Entity<ProjectDeliverable>(e => { e.ToTable("project_deliverables", "projects"); e.HasKey(x => x.Id); e.HasIndex(x => new { x.OwnerId, x.ProjectId }); });
+        modelBuilder.Entity<ProjectRelease>(e => { e.ToTable("project_releases", "projects"); e.HasKey(x => x.Id); e.HasIndex(x => new { x.OwnerId, x.ProjectId }); });
+        modelBuilder.Entity<ProjectRisk>(e => { e.ToTable("project_risks", "projects"); e.HasKey(x => x.Id); e.HasIndex(x => new { x.OwnerId, x.ProjectId }); });
     }
 }
