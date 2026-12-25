@@ -1,25 +1,118 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Text;
+using Backend.BuildingBlocks.Exceptions;
+using Backend.BuildingBlocks.Security;
+using Backend.Data;
+using Backend.Modules.Identity.Application;
+using Backend.Modules.Profiles.Application;
+using DotNetEnv;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+
+if (File.Exists(".env"))
+{
+    Env.NoClobber().Load();
+}
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new InvalidOperationException("Configure ConnectionStrings__DefaultConnection before starting the backend.");
+}
 
+builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+
+builder.Services.AddScoped<ICurrentUser, CurrentUser>();
+builder.Services.AddScoped<IPasswordHasher, PasswordHasher>();
+builder.Services.AddScoped<ITokenService, TokenService>();
+builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IProfileService, ProfileService>();
+
+var jwtSecret = builder.Configuration["Jwt:Secret"] ?? "dev-only-selfgrid-super-secret-signing-key-32-bytes-minimum!";
+var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "SelfGrid";
+var jwtAudience = builder.Configuration["Jwt:Audience"] ?? "SelfGrid.Web";
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = jwtIssuer,
+            ValidAudience = jwtAudience,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecret)),
+            ClockSkew = TimeSpan.FromSeconds(30)
+        };
+
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
+            {
+                var sidRaw = context.Principal?.FindFirst("sid")?.Value;
+                var subRaw = context.Principal?.FindFirst(JwtRegisteredClaimNames.Sub)?.Value
+                             ?? context.Principal?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+                if (!Guid.TryParse(sidRaw, out var sessionId) || !Guid.TryParse(subRaw, out var userId))
+                {
+                    context.Fail("Invalid token claims.");
+                    return;
+                }
+
+                var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
+                var now = DateTimeOffset.UtcNow;
+                var valid = await db.UserSessions.AnyAsync(
+                    s => s.Id == sessionId && s.UserId == userId && !s.IsRevoked && s.ExpiresAtUtc > now,
+                    context.HttpContext.RequestAborted);
+
+                if (!valid)
+                {
+                    context.Fail("Session has been revoked or expired.");
+                }
+            }
+        };
+    });
+
+builder.Services.AddAuthorization();
 builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+if (args is ["--check-db"])
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    var result = await db.Database.SqlQueryRaw<int>("SELECT 1").ToListAsync();
+    if (result is not [1])
+    {
+        throw new InvalidOperationException("Unexpected database check result.");
+    }
+
+    Console.WriteLine("PostgreSQL check passed.");
+    return;
+}
+
+app.UseExceptionHandler();
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
-app.UseSwaggerUI();
+    app.UseSwaggerUI();
 }
 
 app.UseHttpsRedirection();
-
+app.UseAuthentication();
 app.UseAuthorization();
-
 app.MapControllers();
 
 app.Run();
