@@ -47,6 +47,55 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/profile/pages/profile.page').then((m) => m.ProfilePage),
       },
+      {
+        path: 'ai',
+        loadComponent: () => import('./features/ai/pages/ai.page').then((m) => m.AiPage),
+      },
+      {
+        path: 'learning',
+        loadComponent: () =>
+          import('./features/learning/pages/learning.page').then((m) => m.LearningPage),
+      },
+      {
+        path: 'finance',
+        loadComponent: () =>
+          import('./features/finance/pages/finance.page').then((m) => m.FinancePage),
+      },
+      {
+        path: 'focus',
+        loadComponent: () => import('./features/focus/pages/focus.page').then((m) => m.FocusPage),
+      },
+      {
+        path: 'health',
+        loadComponent: () =>
+          import('./features/health/pages/health.page').then((m) => m.HealthPage),
+      },
+      {
+        path: 'knowledge',
+        loadComponent: () =>
+          import('./features/knowledge/pages/knowledge.page').then((m) => m.KnowledgePage),
+      },
+      {
+        path: 'journal',
+        loadComponent: () =>
+          import('./features/journal/pages/journal.page').then((m) => m.JournalPage),
+      },
+      {
+        path: 'reviews',
+        loadComponent: () =>
+          import('./features/reviews/pages/reviews.page').then((m) => m.ReviewsPage),
+      },
+      {
+        path: 'notifications',
+        loadComponent: () =>
+          import('./features/notifications/pages/notifications.page').then(
+            (m) => m.NotificationsPage
+          ),
+      },
+      {
+        path: 'admin',
+        loadComponent: () => import('./features/admin/pages/admin.page').then((m) => m.AdminPage),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

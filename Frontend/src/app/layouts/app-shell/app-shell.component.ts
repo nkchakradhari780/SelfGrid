@@ -48,9 +48,55 @@ import { AuthService } from '../../core/auth/auth.service';
                  class="mt-1 block px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">
                 Projects
               </a>
+              <a routerLink="/learning" routerLinkActive="bg-slate-100 dark:bg-slate-800 font-medium"
+                 class="mt-1 block px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">
+                Learning
+              </a>
+              <a routerLink="/focus" routerLinkActive="bg-slate-100 dark:bg-slate-800 font-medium"
+                 class="mt-1 block px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">
+                Focus Timer
+              </a>
+            </div>
+            <div>
+              <p class="px-2 text-xs font-semibold uppercase tracking-wider text-slate-400">Life</p>
+              <a routerLink="/finance" routerLinkActive="bg-slate-100 dark:bg-slate-800 font-medium"
+                 class="mt-1 block px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">
+                Finance
+              </a>
+              <a routerLink="/health" routerLinkActive="bg-slate-100 dark:bg-slate-800 font-medium"
+                 class="mt-1 block px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">
+                Health
+              </a>
+              <a routerLink="/knowledge" routerLinkActive="bg-slate-100 dark:bg-slate-800 font-medium"
+                 class="mt-1 block px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">
+                Knowledge
+              </a>
+              <a routerLink="/journal" routerLinkActive="bg-slate-100 dark:bg-slate-800 font-medium"
+                 class="mt-1 block px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">
+                Journal
+              </a>
+            </div>
+            <div>
+              <p class="px-2 text-xs font-semibold uppercase tracking-wider text-slate-400">Insights &amp; AI</p>
+              <a routerLink="/ai" routerLinkActive="bg-slate-100 dark:bg-slate-800 font-medium"
+                 class="mt-1 block px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">
+                AI Assistant
+              </a>
+              <a routerLink="/reviews" routerLinkActive="bg-slate-100 dark:bg-slate-800 font-medium"
+                 class="mt-1 block px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">
+                Reviews
+              </a>
+              <a routerLink="/notifications" routerLinkActive="bg-slate-100 dark:bg-slate-800 font-medium"
+                 class="mt-1 block px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">
+                Notifications
+              </a>
               <a routerLink="/profile" routerLinkActive="bg-slate-100 dark:bg-slate-800 font-medium"
                  class="mt-1 block px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">
-                Profile &amp; Availability
+                Profile
+              </a>
+              <a routerLink="/admin" routerLinkActive="bg-slate-100 dark:bg-slate-800 font-medium"
+                 class="mt-1 block px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">
+                Account &amp; Audit
               </a>
             </div>
           </nav>
