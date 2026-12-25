@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225090335_Phase1And2";
+    public override string LastMigrationId => "20261225091626_Phase3AiAgent";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -59,6 +59,215 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("ProcessedAtUtc", "OccurredAtUtc");
 
                 b.ToTable("outbox_messages", "shared");
+            });
+
+        modelBuilder.Entity("Backend.Modules.AiAgent.Domain.AiConversation", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<bool>("IsArchived")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("ModelId")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<Guid>("OwnerId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset>("UpdatedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("Version")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OwnerId", "UpdatedAtUtc");
+
+                b.ToTable("ai_conversations", "ai_agent");
+            });
+
+        modelBuilder.Entity("Backend.Modules.AiAgent.Domain.AiMemory", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Content")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("ModelVersion")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<Guid>("OwnerId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("SourceType")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OwnerId");
+
+                b.ToTable("ai_memories", "ai_agent");
+            });
+
+        modelBuilder.Entity("Backend.Modules.AiAgent.Domain.AiMessage", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Content")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<Guid>("ConversationId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("ModelId")
+                    .HasColumnType("text");
+
+                b.Property<Guid>("OwnerId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Role")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<int>("TokensUsed")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ConversationId", "CreatedAtUtc");
+
+                b.ToTable("ai_messages", "ai_agent");
+            });
+
+        modelBuilder.Entity("Backend.Modules.AiAgent.Domain.AiProposal", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset?>("ApprovedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("ConversationId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("DiffJson")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset?>("ExecutedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("ExpectedVersion")
+                    .HasColumnType("integer");
+
+                b.Property<DateTimeOffset>("ExpiresAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("OwnerId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("PayloadHash")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("PayloadJson")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("ProposalType")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("Summary")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset>("UpdatedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("Version")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OwnerId", "Status");
+
+                b.ToTable("ai_proposals", "ai_agent");
+            });
+
+        modelBuilder.Entity("Backend.Modules.AiAgent.Domain.AiToolExecution", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("ConversationId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("ExecutedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("IdempotencyKey")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<Guid>("OwnerId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid?>("ProposalId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("ResultJson")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("ToolName")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OwnerId", "IdempotencyKey")
+                    .IsUnique();
+
+                b.ToTable("ai_tool_executions", "ai_agent");
             });
 
         modelBuilder.Entity("Backend.Modules.Analytics.Domain.ActivityLink", b =>

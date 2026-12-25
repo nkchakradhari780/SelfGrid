@@ -15,12 +15,6 @@ public sealed record CreateCalendarEventRequest(
     string? LinkedModule = null,
     Guid? LinkedEntityId = null);
 
-public interface ICalendarService
-{
-    Task<IReadOnlyList<CalendarEvent>> ListAsync(Guid ownerId, DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken ct);
-    Task<CalendarEvent> CreateAsync(Guid ownerId, CreateCalendarEventRequest request, CancellationToken ct);
-}
-
 public sealed class CalendarService(AppDbContext db) : ICalendarService
 {
     public async Task<IReadOnlyList<CalendarEvent>> ListAsync(Guid ownerId, DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken ct) =>

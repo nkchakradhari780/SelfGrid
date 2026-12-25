@@ -24,13 +24,6 @@ public sealed record TaskDto(
     string LifeArea, string Priority, string Status, DateOnly? DueDate,
     int? EstimatedMinutes, DateTimeOffset? CompletedAtUtc, int Version);
 
-public interface ITaskService
-{
-    Task<IReadOnlyList<TaskDto>> ListAsync(Guid ownerId, string? status, DateOnly? dueDate, CancellationToken ct);
-    Task<TaskDto> CreateAsync(Guid ownerId, CreateTaskRequest request, CancellationToken ct);
-    Task<TaskDto> CompleteAsync(Guid ownerId, Guid taskId, int? expectedVersion, CancellationToken ct);
-}
-
 public sealed class TaskService(AppDbContext db, IActivityService activityService) : ITaskService
 {
     public async Task<IReadOnlyList<TaskDto>> ListAsync(Guid ownerId, string? status, DateOnly? dueDate, CancellationToken ct)

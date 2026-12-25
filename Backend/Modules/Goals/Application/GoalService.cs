@@ -26,14 +26,6 @@ public sealed record GoalDto(
 public sealed record MilestoneDto(
     Guid Id, Guid GoalId, string Title, DateOnly? DueDate, bool IsCompleted, DateTimeOffset? CompletedAtUtc);
 
-public interface IGoalService
-{
-    Task<IReadOnlyList<GoalDto>> ListAsync(Guid ownerId, string? status, CancellationToken ct);
-    Task<GoalDto> CreateAsync(Guid ownerId, CreateGoalRequest request, CancellationToken ct);
-    Task<MilestoneDto> AddMilestoneAsync(Guid ownerId, Guid goalId, CreateMilestoneRequest request, CancellationToken ct);
-    Task<GoalDto> CompleteMilestoneAsync(Guid ownerId, Guid goalId, Guid milestoneId, CancellationToken ct);
-}
-
 public sealed class GoalService(AppDbContext db) : IGoalService
 {
     public async Task<IReadOnlyList<GoalDto>> ListAsync(Guid ownerId, string? status, CancellationToken ct)

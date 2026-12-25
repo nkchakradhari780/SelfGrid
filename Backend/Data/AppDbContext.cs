@@ -1,4 +1,5 @@
 using Backend.BuildingBlocks.Outbox;
+using Backend.Modules.AiAgent.Domain;
 using Backend.Modules.Analytics.Domain;
 using Backend.Modules.Calendar.Domain;
 using Backend.Modules.Goals.Domain;
@@ -39,6 +40,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<ProjectIdea> ProjectIdeas => Set<ProjectIdea>();
     public DbSet<ProjectMilestone> ProjectMilestones => Set<ProjectMilestone>();
     public DbSet<ProjectWorkSession> ProjectWorkSessions => Set<ProjectWorkSession>();
+
+    // Phase 3: AI Agent
+    public DbSet<AiConversation> AiConversations => Set<AiConversation>();
+    public DbSet<AiMessage> AiMessages => Set<AiMessage>();
+    public DbSet<AiMemory> AiMemories => Set<AiMemory>();
+    public DbSet<AiProposal> AiProposals => Set<AiProposal>();
+    public DbSet<AiToolExecution> AiToolExecutions => Set<AiToolExecution>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -177,5 +185,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.Entity<ProjectIdea>(e => { e.ToTable("project_ideas", "projects"); e.HasKey(x => x.Id); e.HasIndex(x => x.OwnerId); });
         modelBuilder.Entity<ProjectMilestone>(e => { e.ToTable("project_milestones", "projects"); e.HasKey(x => x.Id); e.HasIndex(x => new { x.ProjectId, x.TargetDate }); });
         modelBuilder.Entity<ProjectWorkSession>(e => { e.ToTable("project_work_sessions", "projects"); e.HasKey(x => x.Id); e.HasIndex(x => new { x.OwnerId, x.ProjectId, x.OccurredAtUtc }); });
+
+        modelBuilder.Entity<AiConversation>(e => { e.ToTable("ai_conversations", "ai_agent"); e.HasKey(x => x.Id); e.HasIndex(x => new { x.OwnerId, x.UpdatedAtUtc }); });
+        modelBuilder.Entity<AiMessage>(e => { e.ToTable("ai_messages", "ai_agent"); e.HasKey(x => x.Id); e.HasIndex(x => new { x.ConversationId, x.CreatedAtUtc }); });
+        modelBuilder.Entity<AiMemory>(e => { e.ToTable("ai_memories", "ai_agent"); e.HasKey(x => x.Id); e.HasIndex(x => x.OwnerId); });
+        modelBuilder.Entity<AiProposal>(e => { e.ToTable("ai_proposals", "ai_agent"); e.HasKey(x => x.Id); e.HasIndex(x => new { x.OwnerId, x.Status }); });
+        modelBuilder.Entity<AiToolExecution>(e => { e.ToTable("ai_tool_executions", "ai_agent"); e.HasKey(x => x.Id); e.HasIndex(x => new { x.OwnerId, x.IdempotencyKey }).IsUnique(); });
     }
 }

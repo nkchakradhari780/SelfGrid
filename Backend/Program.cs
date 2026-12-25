@@ -3,6 +3,7 @@ using System.Text;
 using Backend.BuildingBlocks.Exceptions;
 using Backend.BuildingBlocks.Security;
 using Backend.Data;
+using Backend.Modules.AiAgent.Application;
 using Backend.Modules.Analytics.Application;
 using Backend.Modules.Calendar.Application;
 using Backend.Modules.Goals.Application;
@@ -47,6 +48,8 @@ builder.Services.AddScoped<ITaskService, TaskService>();
 builder.Services.AddScoped<IHabitService, HabitService>();
 builder.Services.AddScoped<ICalendarService, CalendarService>();
 builder.Services.AddScoped<IProjectService, ProjectService>();
+builder.Services.AddSingleton<IAiProvider, DeterministicMockAiProvider>();
+builder.Services.AddScoped<IAiAgentService, AiAgentService>();
 
 var jwtSecret = builder.Configuration["Jwt:Secret"] ?? "dev-only-selfgrid-super-secret-signing-key-32-bytes-minimum!";
 var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "SelfGrid";

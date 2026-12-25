@@ -22,13 +22,6 @@ public sealed record LogHabitRequest(
     bool IsRestDay = false,
     [MaxLength(500)] string? Notes = null);
 
-public interface IHabitService
-{
-    Task<IReadOnlyList<Habit>> ListAsync(Guid ownerId, CancellationToken ct);
-    Task<Habit> CreateAsync(Guid ownerId, CreateHabitRequest request, CancellationToken ct);
-    Task<HabitLog> LogAsync(Guid ownerId, Guid habitId, LogHabitRequest request, CancellationToken ct);
-}
-
 public sealed class HabitService(AppDbContext db, IActivityService activityService) : IHabitService
 {
     public async Task<IReadOnlyList<Habit>> ListAsync(Guid ownerId, CancellationToken ct) =>
