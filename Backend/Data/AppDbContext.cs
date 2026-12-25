@@ -1,4 +1,5 @@
 using Backend.BuildingBlocks.Outbox;
+using Backend.Modules.Administration.Domain;
 using Backend.Modules.AiAgent.Domain;
 using Backend.Modules.Analytics.Domain;
 using Backend.Modules.Calendar.Domain;
@@ -7,12 +8,17 @@ using Backend.Modules.Focus.Domain;
 using Backend.Modules.Gamification.Domain;
 using Backend.Modules.Goals.Domain;
 using Backend.Modules.Habits.Domain;
+using Backend.Modules.Health.Domain;
 using Backend.Modules.Identity.Domain;
+using Backend.Modules.Journal.Domain;
+using Backend.Modules.Knowledge.Domain;
 using Backend.Modules.Learning.Domain;
+using Backend.Modules.Notifications.Domain;
 using Backend.Modules.Planning.Domain;
 using Backend.Modules.ProfessionalDevelopment.Domain;
 using Backend.Modules.Profiles.Domain;
 using Backend.Modules.Projects.Domain;
+using Backend.Modules.Reviews.Domain;
 using Backend.Modules.Tasks.Domain;
 using Microsoft.EntityFrameworkCore;
 
@@ -69,6 +75,27 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<ProjectDeliverable> ProjectDeliverables => Set<ProjectDeliverable>();
     public DbSet<ProjectRelease> ProjectReleases => Set<ProjectRelease>();
     public DbSet<ProjectRisk> ProjectRisks => Set<ProjectRisk>();
+
+    // Phase 6: Health, Knowledge, Journal
+    public DbSet<WorkoutLog> WorkoutLogs => Set<WorkoutLog>();
+    public DbSet<SleepLog> SleepLogs => Set<SleepLog>();
+    public DbSet<MealLog> MealLogs => Set<MealLog>();
+    public DbSet<WaterLog> WaterLogs => Set<WaterLog>();
+    public DbSet<Book> Books => Set<Book>();
+    public DbSet<ReadingSession> ReadingSessions => Set<ReadingSession>();
+    public DbSet<KnowledgeNote> KnowledgeNotes => Set<KnowledgeNote>();
+    public DbSet<JournalEntry> JournalEntries => Set<JournalEntry>();
+
+    // Phase 7: Notifications & Reviews
+    public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<NotificationPreference> NotificationPreferences => Set<NotificationPreference>();
+    public DbSet<PeriodReview> PeriodReviews => Set<PeriodReview>();
+    public DbSet<ImprovementAction> ImprovementActions => Set<ImprovementAction>();
+
+    // Phase 8: Administration
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<FeatureFlag> FeatureFlags => Set<FeatureFlag>();
+    public DbSet<ExportRequest> ExportRequests => Set<ExportRequest>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -228,5 +255,23 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.Entity<ProjectDeliverable>(e => { e.ToTable("project_deliverables", "projects"); e.HasKey(x => x.Id); e.HasIndex(x => new { x.OwnerId, x.ProjectId }); });
         modelBuilder.Entity<ProjectRelease>(e => { e.ToTable("project_releases", "projects"); e.HasKey(x => x.Id); e.HasIndex(x => new { x.OwnerId, x.ProjectId }); });
         modelBuilder.Entity<ProjectRisk>(e => { e.ToTable("project_risks", "projects"); e.HasKey(x => x.Id); e.HasIndex(x => new { x.OwnerId, x.ProjectId }); });
+
+        modelBuilder.Entity<WorkoutLog>(e => { e.ToTable("workout_logs", "health"); e.HasKey(x => x.Id); e.HasIndex(x => new { x.OwnerId, x.OccurredAtUtc }); });
+        modelBuilder.Entity<SleepLog>(e => { e.ToTable("sleep_logs", "health"); e.HasKey(x => x.Id); e.HasIndex(x => new { x.OwnerId, x.SleepEndUtc }); });
+        modelBuilder.Entity<MealLog>(e => { e.ToTable("meal_logs", "health"); e.HasKey(x => x.Id); e.HasIndex(x => new { x.OwnerId, x.OccurredAtUtc }); });
+        modelBuilder.Entity<WaterLog>(e => { e.ToTable("water_logs", "health"); e.HasKey(x => x.Id); e.HasIndex(x => new { x.OwnerId, x.LocalDate }); });
+        modelBuilder.Entity<Book>(e => { e.ToTable("books", "knowledge"); e.HasKey(x => x.Id); e.HasIndex(x => x.OwnerId); });
+        modelBuilder.Entity<ReadingSession>(e => { e.ToTable("reading_sessions", "knowledge"); e.HasKey(x => x.Id); e.HasIndex(x => new { x.OwnerId, x.BookId }); });
+        modelBuilder.Entity<KnowledgeNote>(e => { e.ToTable("notes", "knowledge"); e.HasKey(x => x.Id); e.HasIndex(x => x.OwnerId); });
+        modelBuilder.Entity<JournalEntry>(e => { e.ToTable("entries", "journal"); e.HasKey(x => x.Id); e.HasIndex(x => new { x.OwnerId, x.LocalDate }); });
+
+        modelBuilder.Entity<Notification>(e => { e.ToTable("notifications", "notifications"); e.HasKey(x => x.Id); e.HasIndex(x => new { x.OwnerId, x.DeduplicationKey }).IsUnique(); });
+        modelBuilder.Entity<NotificationPreference>(e => { e.ToTable("preferences", "notifications"); e.HasKey(x => x.Id); e.HasIndex(x => x.OwnerId).IsUnique(); });
+        modelBuilder.Entity<PeriodReview>(e => { e.ToTable("period_reviews", "reviews"); e.HasKey(x => x.Id); e.HasIndex(x => new { x.OwnerId, x.PeriodType, x.PeriodStart, x.ReviewVersion }).IsUnique(); });
+        modelBuilder.Entity<ImprovementAction>(e => { e.ToTable("improvement_actions", "reviews"); e.HasKey(x => x.Id); e.HasIndex(x => new { x.OwnerId, x.ReviewId }); });
+
+        modelBuilder.Entity<AuditLog>(e => { e.ToTable("audit_logs", "administration"); e.HasKey(x => x.Id); e.HasIndex(x => new { x.OwnerId, x.OccurredAtUtc }); });
+        modelBuilder.Entity<FeatureFlag>(e => { e.ToTable("feature_flags", "administration"); e.HasKey(x => x.Id); e.HasIndex(x => x.Key).IsUnique(); });
+        modelBuilder.Entity<ExportRequest>(e => { e.ToTable("export_requests", "administration"); e.HasKey(x => x.Id); e.HasIndex(x => x.OwnerId); });
     }
 }

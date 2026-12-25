@@ -1,0 +1,28 @@
+using Backend.BuildingBlocks.Security;
+using Backend.Modules.Notifications.Application;
+using Backend.Modules.Notifications.Domain;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Backend.Modules.Notifications.Presentation;
+
+[ApiController]
+[Authorize]
+[Route("api/v1/notifications")]
+public sealed class NotificationsController(INotificationService notificationService, ICurrentUser currentUser) : ControllerBase
+{
+    [HttpGet]
+    public async Task<ActionResult<IReadOnlyList<Notification>>> List([FromQuery] bool unreadOnly = false, CancellationToken ct = default) =>
+        Ok(await notificationService.ListAsync(currentUser.GetRequiredUserId(), unreadOnly, ct));
+
+    [HttpPost("{notificationId:guid}/read")]
+    public async Task<IActionResult> MarkRead(Guid notificationId, CancellationToken ct)
+    {
+        await notificationService.MarkReadAsync(currentUser.GetRequiredUserId(), notificationId, ct);
+        return NoContent();
+    }
+
+    [HttpGet("preferences")]
+    public async Task<ActionResult<NotificationPreference>> GetPreferences(CancellationToken ct) =>
+        Ok(await notificationService.GetPreferencesAsync(currentUser.GetRequiredUserId(), ct));
+}
