@@ -1,0 +1,29 @@
+    <div class="max-w-3xl space-y-6">
+      <h1 class="text-2xl font-bold">Goals</h1>
+
+      <form (ngSubmit)="create()" class="flex gap-2">
+        <input
+          [(ngModel)]="newTitle"
+          name="newTitle"
+          placeholder="New goal..."
+          required
+          class="flex-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm"
+        />
+        <button type="submit" class="rounded-lg bg-slate-900 dark:bg-slate-100 dark:text-slate-900 text-white px-4 py-2 text-sm font-medium">
+          Add
+        </button>
+      </form>
+
+      <ul class="space-y-2">
+        @for (g of goals(); track g.id) {
+          <li class="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 text-sm flex items-center justify-between">
+            <div>
+              <span class="font-medium">{{ g.title }}</span>
+              <span class="ml-2 text-xs text-slate-500">{{ g.horizon }} · {{ g.lifeArea }}</span>
+            </div>
+            <span class="text-xs font-semibold">{{ g.progressPercent }}%</span>
+          </li>
+        }
+      </ul>
+    </div>
+  

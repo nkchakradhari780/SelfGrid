@@ -14,23 +14,8 @@ interface JournalEntry {
   selector: 'app-journal-page',
   standalone: true,
   imports: [FormsModule],
-  template: `
-    <div class="max-w-3xl space-y-6">
-      <h1 class="text-2xl font-bold">Private Journal</h1>
-      <form (ngSubmit)="save()" class="space-y-3">
-        <textarea [(ngModel)]="content" name="content" rows="4" placeholder="Write your daily reflection (private by default)..." required class="w-full rounded-lg border px-3 py-2 text-sm bg-transparent"></textarea>
-        <button type="submit" class="rounded-lg bg-slate-900 dark:bg-slate-100 dark:text-slate-900 text-white px-4 py-2 text-sm">Save Entry</button>
-      </form>
-      <ul class="space-y-2">
-        @for (e of entries(); track e.id) {
-          <li class="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 text-sm space-y-1">
-            <p class="text-xs text-slate-500">{{ e.localDate }} · {{ e.periodType }}</p>
-            <p>{{ e.content }}</p>
-          </li>
-        }
-      </ul>
-    </div>
-  `,
+  templateUrl: './journal.page.html',
+  styleUrl: './journal.page.scss',
 })
 export class JournalPage implements OnInit {
   private readonly http = inject(HttpClient);

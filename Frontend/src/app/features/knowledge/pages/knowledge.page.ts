@@ -14,24 +14,8 @@ interface BookDto {
   selector: 'app-knowledge-page',
   standalone: true,
   imports: [FormsModule],
-  template: `
-    <div class="max-w-3xl space-y-6">
-      <h1 class="text-2xl font-bold">Knowledge &amp; Reading</h1>
-      <form (ngSubmit)="addBook()" class="flex gap-2">
-        <input [(ngModel)]="title" name="title" placeholder="Book title..." required class="flex-1 rounded-lg border px-3 py-2 text-sm bg-transparent" />
-        <input type="number" [(ngModel)]="totalPages" name="totalPages" class="w-28 rounded-lg border px-3 py-2 text-sm bg-transparent" />
-        <button type="submit" class="rounded-lg bg-slate-900 dark:bg-slate-100 dark:text-slate-900 text-white px-4 py-2 text-sm">Add</button>
-      </form>
-      <ul class="space-y-2">
-        @for (b of books(); track b.id) {
-          <li class="flex items-center justify-between rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 text-sm">
-            <span class="font-medium">{{ b.title }}</span>
-            <span class="text-xs text-slate-500">{{ b.pagesRead }} / {{ b.totalPages }} pages</span>
-          </li>
-        }
-      </ul>
-    </div>
-  `,
+  templateUrl: './knowledge.page.html',
+  styleUrl: './knowledge.page.scss',
 })
 export class KnowledgePage implements OnInit {
   private readonly http = inject(HttpClient);

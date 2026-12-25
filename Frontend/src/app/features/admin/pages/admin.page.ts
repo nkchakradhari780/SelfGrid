@@ -12,24 +12,8 @@ interface AuditLogDto {
 @Component({
   selector: 'app-admin-page',
   standalone: true,
-  template: `
-    <div class="max-w-3xl space-y-6">
-      <div class="flex items-center justify-between">
-        <h1 class="text-2xl font-bold">Account &amp; Audit</h1>
-        <button (click)="requestExport()" class="rounded-lg bg-slate-900 dark:bg-slate-100 dark:text-slate-900 text-white px-4 py-2 text-sm">
-          Request Data Export
-        </button>
-      </div>
-      <ul class="space-y-2 text-sm">
-        @for (a of logs(); track a.id) {
-          <li class="flex items-center justify-between rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-2.5">
-            <span>{{ a.action }} ({{ a.resourceType }})</span>
-            <span class="text-xs text-slate-500">{{ a.occurredAtUtc }}</span>
-          </li>
-        }
-      </ul>
-    </div>
-  `,
+  templateUrl: './admin.page.html',
+  styleUrl: './admin.page.scss',
 })
 export class AdminPage implements OnInit {
   private readonly http = inject(HttpClient);

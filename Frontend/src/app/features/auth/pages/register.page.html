@@ -1,0 +1,128 @@
+<div class="min-h-screen flex items-center justify-center bg-slate-50 p-4">
+  <div class="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900">Create your SelfGrid account</h1>
+      <p class="text-sm text-slate-500 mt-1">Start tracking goals, habits, projects, and progress.</p>
+    </div>
+
+    @if (error()) {
+      <div class="rounded-lg bg-rose-50 border border-rose-200 p-3 text-sm text-rose-700" role="alert">
+        {{ error() }}
+      </div>
+    }
+
+    @if (verified()) {
+      <div class="rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-sm text-emerald-800">
+        Account created and verified! Redirecting to sign in...
+      </div>
+    }
+
+    <form (ngSubmit)="submit()" class="space-y-4">
+      <div>
+        <label class="block text-sm font-medium text-slate-700">Display Name</label>
+        <input
+          type="text"
+          [(ngModel)]="displayName"
+          name="displayName"
+          class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+        />
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium text-slate-700">Email</label>
+        <input
+          type="email"
+          [ngModel]="email()"
+          (ngModelChange)="email.set($event)"
+          name="email"
+          required
+          class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+        />
+        @if (email().length > 0 && !isEmailValid()) {
+          <p class="mt-1 text-xs text-rose-600">Enter a valid email address.</p>
+        }
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium text-slate-700">Password</label>
+        <div class="relative mt-1">
+          <input
+            [type]="showPassword() ? 'text' : 'password'"
+            [ngModel]="password()"
+            (ngModelChange)="password.set($event)"
+            name="password"
+            required
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 pr-14 text-sm"
+          />
+          <button
+            type="button"
+            (click)="showPassword.set(!showPassword())"
+            class="absolute inset-y-0 right-2 flex items-center text-xs font-medium text-slate-600 hover:text-slate-900"
+          >
+            {{ showPassword() ? 'Hide' : 'Show' }}
+          </button>
+        </div>
+
+        @if (password().length > 0) {
+          <div class="mt-2 space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-slate-500">Strength</span>
+              <span class="font-medium">{{ strengthLabel() }}</span>
+            </div>
+            <div class="h-1.5 w-full rounded-full bg-slate-200 overflow-hidden">
+              <div
+                class="h-full transition-all duration-200"
+                [class]="strengthColor()"
+                [style.width.%]="(strengthScore() / 5) * 100"
+              ></div>
+            </div>
+            <ul class="grid grid-cols-2 gap-1 text-[11px] text-slate-600 pt-1">
+              <li [class.text-emerald-600]="hasMinLength()">{{ hasMinLength() ? '✓' : '•' }} 8+ characters</li>
+              <li [class.text-emerald-600]="hasUpper()">{{ hasUpper() ? '✓' : '•' }} 1 uppercase (A-Z)</li>
+              <li [class.text-emerald-600]="hasLower()">{{ hasLower() ? '✓' : '•' }} 1 lowercase (a-z)</li>
+              <li [class.text-emerald-600]="hasNumber()">{{ hasNumber() ? '✓' : '•' }} 1 number (0-9)</li>
+              <li [class.text-emerald-600]="hasSpecial()">{{ hasSpecial() ? '✓' : '•' }} 1 special char</li>
+            </ul>
+          </div>
+        }
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium text-slate-700">Re-enter Password</label>
+        <div class="relative mt-1">
+          <input
+            [type]="showConfirmPassword() ? 'text' : 'password'"
+            [ngModel]="confirmPassword()"
+            (ngModelChange)="confirmPassword.set($event)"
+            name="confirmPassword"
+            required
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 pr-14 text-sm"
+          />
+          <button
+            type="button"
+            (click)="showConfirmPassword.set(!showConfirmPassword())"
+            class="absolute inset-y-0 right-2 flex items-center text-xs font-medium text-slate-600 hover:text-slate-900"
+          >
+            {{ showConfirmPassword() ? 'Hide' : 'Show' }}
+          </button>
+        </div>
+        @if (confirmPassword().length > 0 && !passwordsMatch()) {
+          <p class="mt-1 text-xs text-rose-600">Passwords do not match.</p>
+        }
+      </div>
+
+      <button
+        type="submit"
+        [disabled]="loading() || !canSubmit()"
+        class="w-full rounded-lg bg-slate-900 py-2.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+      >
+        {{ loading() ? 'Creating...' : 'Register' }}
+      </button>
+    </form>
+
+    <p class="text-sm text-center text-slate-600">
+      Already have an account?
+      <a routerLink="/auth/login" class="font-medium text-slate-900 underline">Sign in</a>
+    </p>
+  </div>
+</div>
