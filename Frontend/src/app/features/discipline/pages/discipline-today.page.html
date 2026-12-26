@@ -1,0 +1,174 @@
+<div class="max-w-6xl mx-auto space-y-5">
+  <app-discipline-nav />
+
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight">Avoidance &amp; Impact · Dual Checklist</h1>
+      @if (checklist(); as c) {
+        <p class="text-xs text-slate-500 mt-0.5">{{ c.date }} · {{ c.timezone }}</p>
+      }
+    </div>
+    <div class="flex items-center gap-2 text-xs">
+      <a routerLink="/discipline/incidents" class="rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-3 py-1.5 font-medium">
+        + Log Disruption
+      </a>
+      <a routerLink="/discipline/xp-impact" class="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 font-medium hover:bg-slate-100 dark:hover:bg-slate-800">
+        XP Policy &amp; Ledger
+      </a>
+    </div>
+  </div>
+
+  @if (error()) {
+    <div class="rounded-xl border border-rose-200 bg-rose-50 dark:bg-rose-950/40 p-3 text-xs text-rose-700 dark:text-rose-300" role="alert">{{ error() }}</div>
+  }
+
+  @if (loading()) {
+    <div class="h-56 rounded-2xl bg-slate-100 dark:bg-slate-800/50 animate-pulse"></div>
+  } @else if (checklist(); as c) {
+    <!-- Transparent XP & Disruption Summary -->
+    <section class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 flex flex-wrap items-center justify-between gap-4 text-xs">
+      <div class="flex flex-wrap items-center gap-5">
+        <div>
+          <span class="text-slate-500 block">Gross Earned XP</span>
+          <span class="text-lg font-bold text-emerald-600">+{{ c.grossEarnedXp }}</span>
+        </div>
+        <div>
+          <span class="text-slate-500 block">Applied Deductions (Cap {{ c.dailyCapXp }})</span>
+          <span class="text-lg font-bold text-amber-600">-{{ c.appliedDeductionXp }}</span>
+        </div>
+        <div>
+          <span class="text-slate-500 block">Net Day XP</span>
+          <span class="text-lg font-bold">{{ c.netXp }}</span>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800">Avoidable: <strong>{{ c.avoidableDisruptionCount }}</strong></span>
+        <span class="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800">External / Approved: <strong>{{ c.neutralDisruptionCount }}</strong></span>
+        <span class="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800">Uncertain: <strong>{{ c.uncertainDisruptionCount }}</strong></span>
+        <span class="px-2.5 py-1 rounded-full" [class.bg-emerald-50]="c.impactEnabled" [class.text-emerald-700]="c.impactEnabled" [class.bg-slate-100]="!c.impactEnabled">
+          XP Impact: {{ c.impactEnabled ? 'Opted In' : 'Observe Only' }}
+        </span>
+      </div>
+    </section>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+      <!-- TO DO -->
+      <section class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
+          <h2 class="text-sm font-semibold">TO DO (Commitments)</h2>
+          <a routerLink="/dashboard" class="text-xs text-slate-500 hover:underline">Manage on Today →</a>
+        </div>
+
+        <div class="space-y-3 text-xs">
+          <div>
+            <p class="font-semibold text-slate-500 uppercase tracking-wider text-[11px] mb-1.5">Tasks ({{ c.toDoTasks.length }})</p>
+            @if (c.toDoTasks.length === 0) {
+              <p class="text-slate-400">No tasks scheduled or due.</p>
+            } @else {
+              <ul class="space-y-1.5">
+                @for (t of c.toDoTasks; track t.id) {
+                  <li class="flex items-center justify-between rounded-lg border border-slate-100 dark:border-slate-800 px-3 py-2">
+                    <span [class.line-through]="t.status === 'completed'">{{ t.title }}</span>
+                    <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">{{ t.status }}</span>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+
+          <div>
+            <p class="font-semibold text-slate-500 uppercase tracking-wider text-[11px] mb-1.5">Habits ({{ c.toDoHabits.length }})</p>
+            @if (c.toDoHabits.length === 0) {
+              <p class="text-slate-400">No active habits.</p>
+            } @else {
+              <ul class="space-y-1.5">
+                @for (h of c.toDoHabits; track h.id) {
+                  <li class="flex items-center justify-between rounded-lg border border-slate-100 dark:border-slate-800 px-3 py-2">
+                    <span>{{ h.name }} ({{ h.value }}/{{ h.targetValue }} {{ h.unit }})</span>
+                    <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">{{ h.status }}</span>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+
+          <div>
+            <p class="font-semibold text-slate-500 uppercase tracking-wider text-[11px] mb-1.5">Scheduled Blocks ({{ c.toDoBlocks.length }})</p>
+            @for (b of c.toDoBlocks; track b.id) {
+              <div class="flex items-center justify-between rounded-lg border border-slate-100 dark:border-slate-800 px-3 py-2 mb-1">
+                <span><span class="font-mono text-slate-500 mr-2">{{ b.startTime.slice(0, 5) }}–{{ b.endTime.slice(0, 5) }}</span>{{ b.title }}</span>
+                <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">{{ b.status }}</span>
+              </div>
+            }
+          </div>
+        </div>
+      </section>
+
+      <!-- TO AVOID -->
+      <section class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
+          <h2 class="text-sm font-semibold">TO AVOID (Voluntary Boundaries)</h2>
+          <a routerLink="/discipline/avoid-list" class="text-xs text-slate-500 hover:underline">Manage Rules →</a>
+        </div>
+
+        @if (c.toAvoidOccurrences.length === 0) {
+          <p class="text-xs text-slate-400 py-6 text-center">
+            No active avoidance rules scheduled for {{ c.date }}.
+            <a routerLink="/discipline/avoid-list" class="underline text-indigo-600">Add a rule</a>.
+          </p>
+        } @else {
+          <div class="space-y-3 text-xs">
+            @for (occ of c.toAvoidOccurrences; track occ.occurrenceId) {
+              <div class="rounded-xl border border-slate-200 dark:border-slate-800 p-3 space-y-2">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <p class="font-semibold text-sm">{{ occ.title }}</p>
+                    <p class="text-[11px] text-slate-500">
+                      {{ occ.ruleType }}
+                      @if (occ.targetMinutes !== null && occ.targetMinutes !== undefined) { · limit ≤ {{ occ.targetMinutes }}m }
+                      · {{ occ.penaltyEnabled ? 'XP enabled' : 'Observe only' }}
+                    </p>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800">
+                    {{ occ.status }}
+                  </span>
+                </div>
+
+                @if (occ.replacementAction) {
+                  <p class="text-[11px] text-emerald-700 dark:text-emerald-300 bg-emerald-50/70 dark:bg-emerald-950/30 rounded px-2 py-1">
+                    Alternative: {{ occ.replacementAction }}
+                  </p>
+                }
+
+                <div class="flex flex-wrap items-center gap-1.5 pt-1">
+                  @if (occ.ruleType === 'DurationUpperLimit') {
+                    <input
+                      type="number"
+                      min="0"
+                      [(ngModel)]="observedMinutesMap[occ.occurrenceId]"
+                      placeholder="min"
+                      class="w-16 rounded border border-slate-200 dark:border-slate-700 px-2 py-1 bg-transparent"
+                      aria-label="Observed minutes"
+                    />
+                  }
+                  <button type="button" (click)="checkIn(occ.occurrenceId, occ.ruleType === 'DurationUpperLimit' ? 'WithinLimit' : 'ConfirmedAdhered')" class="rounded-lg bg-emerald-600 text-white px-2.5 py-1 font-medium">
+                    Avoided
+                  </button>
+                  <button type="button" (click)="checkIn(occ.occurrenceId, 'BreachOccurred')" class="rounded-lg bg-amber-600 text-white px-2.5 py-1 font-medium">
+                    Breach
+                  </button>
+                  <button type="button" (click)="checkIn(occ.occurrenceId, 'Excused')" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    Excused
+                  </button>
+                  <button type="button" (click)="checkIn(occ.occurrenceId, 'Unobserved')" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    Unknown
+                  </button>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </section>
+    </div>
+  }
+</div>

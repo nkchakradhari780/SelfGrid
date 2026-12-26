@@ -1,0 +1,131 @@
+<div class="max-w-6xl mx-auto space-y-5">
+  <div>
+    <h1 class="text-2xl font-bold tracking-tight">Distractions, Screen Time &amp; Experiments</h1>
+    <p class="text-sm text-slate-500 mt-0.5">Log manual screen-time observations, focus interruptions, and measurable reduction experiments (never counted as 24h work or XP).</p>
+  </div>
+
+  <app-tm-nav />
+
+  @if (error()) {
+    <div class="rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/30 px-4 py-2.5 text-sm text-rose-700 dark:text-rose-300">{{ error() }}</div>
+  }
+  @if (statusMsg()) {
+    <div class="rounded-xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50 dark:bg-emerald-950/30 px-4 py-2.5 text-sm text-emerald-700 dark:text-emerald-300">{{ statusMsg() }}</div>
+  }
+
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+    <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+      <p class="text-slate-500">Observed Screen Time (Recent)</p>
+      <p class="text-xl font-bold mt-1">{{ tm.formatDuration(totalScreenMinutes()) }}</p>
+    </div>
+    <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+      <p class="text-slate-500">Unwanted Usage</p>
+      <p class="text-xl font-bold text-rose-600 dark:text-rose-400 mt-1">{{ tm.formatDuration(unwantedScreenMinutes()) }}</p>
+    </div>
+    <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+      <p class="text-slate-500">Recorded Interruptions</p>
+      <p class="text-xl font-bold mt-1">{{ distractions().length }}</p>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 text-xs">
+    <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs space-y-4">
+      <div>
+        <h2 class="text-sm font-semibold">Manual Screen-Time Observation</h2>
+        <p class="text-slate-400 mt-0.5">Browser apps cannot read device OS screen time automatically; log manually observed minutes here.</p>
+      </div>
+      <form (ngSubmit)="addScreenTime()" class="space-y-2.5">
+        <div class="grid grid-cols-3 gap-2">
+          <input [(ngModel)]="screenApp" name="screenApp" placeholder="App or site (e.g. Instagram)" required class="col-span-2 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 bg-transparent" />
+          <input type="number" [(ngModel)]="screenMinutes" name="screenMinutes" min="1" max="1440" placeholder="Min" class="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 bg-transparent" />
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <input type="date" [(ngModel)]="screenDate" name="screenDate" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent" />
+          <label class="flex items-center gap-1.5 text-slate-500">
+            <input type="checkbox" [(ngModel)]="screenIntentional" name="screenIntentional" />
+            Intentional recreation
+          </label>
+          <button type="submit" class="rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-4 py-1.5 font-medium">Log Observation</button>
+        </div>
+      </form>
+
+      <ul class="divide-y divide-slate-100 dark:divide-slate-800 max-h-56 overflow-y-auto">
+        @for (s of screenLogs(); track s.id) {
+          <li class="py-2 flex items-center justify-between">
+            <div>
+              <span class="font-semibold">{{ s.appOrCategory }}</span>
+              <span class="ml-2 rounded px-1.5 py-0.5 text-[10px]" [class.bg-emerald-100]="s.isIntentional" [class.text-emerald-700]="s.isIntentional" [class.bg-rose-100]="!s.isIntentional" [class.text-rose-700]="!s.isIntentional">
+                {{ s.isIntentional ? 'Intentional' : 'Unwanted' }}
+              </span>
+              <span class="ml-2 text-slate-400">{{ s.localDate }}</span>
+            </div>
+            <span class="font-bold">{{ s.minutes }}m</span>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs space-y-4">
+      <h2 class="text-sm font-semibold">Focus Interruptions &amp; Triggers</h2>
+      <form (ngSubmit)="addDistraction()" class="space-y-2.5">
+        <div class="grid grid-cols-3 gap-2">
+          <input [(ngModel)]="trigger" name="trigger" placeholder="Trigger (e.g. Phone ping, Context switch)" required class="col-span-2 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 bg-transparent" />
+          <input type="number" [(ngModel)]="distractionMinutes" name="distractionMinutes" min="1" max="1440" placeholder="Min" class="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 bg-transparent" />
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <select [(ngModel)]="distractionCategory" name="distractionCategory" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent">
+            <option value="interruption">Interruption</option>
+            <option value="notification">Notification</option>
+            <option value="social_media">Social Media</option>
+            <option value="environment">Environment</option>
+          </select>
+          <button type="submit" class="rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-4 py-1.5 font-medium">Log Interruption</button>
+        </div>
+      </form>
+
+      <ul class="divide-y divide-slate-100 dark:divide-slate-800 max-h-56 overflow-y-auto">
+        @for (d of distractions(); track d.id) {
+          <li class="py-2 flex items-center justify-between">
+            <div>
+              <span class="font-semibold">{{ d.trigger }}</span>
+              <span class="ml-2 text-slate-400">{{ d.category }} · {{ d.localDate }}</span>
+            </div>
+            @if (d.durationMinutes) { <span class="font-bold">{{ d.durationMinutes }}m</span> }
+          </li>
+        }
+      </ul>
+    </section>
+  </div>
+
+  <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs space-y-4 text-xs">
+    <div>
+      <h2 class="text-sm font-semibold">Time-Saving Experiments</h2>
+      <p class="text-slate-400 mt-0.5">Define a baseline, run a behavioral change (e.g. turn off notifications), and record measured follow-up deltas.</p>
+    </div>
+    <form (ngSubmit)="createExperiment()" class="grid grid-cols-1 sm:grid-cols-5 gap-2">
+      <input [(ngModel)]="expProblem" name="expProblem" placeholder="Experiment (e.g. Disable Instagram alerts during work)" required class="sm:col-span-2 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 bg-transparent" />
+      <input type="number" [(ngModel)]="expBaselineMins" name="expBaselineMins" placeholder="Baseline min/day" class="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 bg-transparent" />
+      <input type="number" [(ngModel)]="expTargetMins" name="expTargetMins" placeholder="Target min/day" class="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 bg-transparent" />
+      <button type="submit" class="rounded-lg bg-indigo-600 text-white px-4 py-2 font-medium">Start Experiment</button>
+    </form>
+
+    @if (experiments().length > 0) {
+      <ul class="space-y-2.5">
+        @for (exp of experiments(); track exp.id) {
+          <li class="rounded-xl border border-slate-100 dark:border-slate-800 p-3.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-semibold">{{ exp.problemSummary }}</span>
+              <span class="rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 capitalize">{{ exp.status }}</span>
+            </div>
+            <p class="text-slate-500">Baseline: {{ exp.baselineMetric || 'N/A' }} · Target: {{ exp.targetMetric || 'N/A' }}</p>
+            <div class="flex flex-wrap gap-2">
+              <input [(ngModel)]="outcomeDrafts[exp.id]" [name]="'eo_' + exp.id" placeholder="Measured follow-up observation..." class="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1 bg-transparent" />
+              <button type="button" (click)="updateExperimentStatus(exp, 'accepted')" class="rounded border px-2.5 py-1">Active</button>
+              <button type="button" (click)="updateExperimentStatus(exp, 'completed')" class="rounded bg-emerald-600 text-white px-2.5 py-1">Complete</button>
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+</div>

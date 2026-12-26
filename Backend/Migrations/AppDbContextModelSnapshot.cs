@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225114222_GoalHierarchyAndRecurring";
+    public override string LastMigrationId => "20261226093856_AvoidanceImpactPhase2";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -504,6 +504,383 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("calendar_events", "calendar");
             });
 
+        modelBuilder.Entity("Backend.Modules.Discipline.Domain.AvoidanceOccurrence", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset?>("CheckedInAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateOnly>("LocalDate")
+                    .HasColumnType("date");
+
+                b.Property<string>("Notes")
+                    .HasColumnType("text");
+
+                b.Property<int?>("ObservedCount")
+                    .HasColumnType("integer");
+
+                b.Property<int?>("ObservedMinutes")
+                    .HasColumnType("integer");
+
+                b.Property<string>("OccurrenceKey")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<Guid>("OwnerId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("RuleId")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("RuleVersion")
+                    .HasColumnType("integer");
+
+                b.Property<string>("SourceRefsJson")
+                    .HasColumnType("text");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset>("UpdatedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OwnerId", "LocalDate");
+
+                b.HasIndex("OwnerId", "OccurrenceKey")
+                    .IsUnique();
+
+                b.ToTable("avoidance_occurrences", "discipline");
+            });
+
+        modelBuilder.Entity("Backend.Modules.Discipline.Domain.AvoidanceRule", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<string>("ClientId")
+                    .HasColumnType("text");
+
+                b.Property<bool>("ConfirmationRequired")
+                    .HasColumnType("boolean");
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateOnly>("EffectiveFrom")
+                    .HasColumnType("date");
+
+                b.Property<DateOnly?>("EffectiveTo")
+                    .HasColumnType("date");
+
+                b.Property<string>("EvidenceSourcesCsv")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("LifeArea")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<Guid>("OwnerId")
+                    .HasColumnType("uuid");
+
+                b.Property<bool>("PenaltyEnabled")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("PenaltyMode")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("Purpose")
+                    .HasColumnType("text");
+
+                b.Property<string>("ReplacementAction")
+                    .HasColumnType("text");
+
+                b.Property<string>("RuleType")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<int>("RuleVersion")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<int?>("TargetCount")
+                    .HasColumnType("integer");
+
+                b.Property<int?>("TargetMinutes")
+                    .HasColumnType("integer");
+
+                b.Property<string>("TimezoneId")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset>("UpdatedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("integer");
+
+                b.Property<string>("WeekdaysCsv")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<TimeOnly?>("WindowEndTime")
+                    .HasColumnType("time without time zone");
+
+                b.Property<TimeOnly?>("WindowStartTime")
+                    .HasColumnType("time without time zone");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OwnerId", "Status");
+
+                b.ToTable("avoidance_rules", "discipline");
+            });
+
+        modelBuilder.Entity("Backend.Modules.Discipline.Domain.BreachAssessment", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<int>("AppliedXp")
+                    .HasColumnType("integer");
+
+                b.Property<int>("CalculationRevision")
+                    .HasColumnType("integer");
+
+                b.Property<string>("ChargeGroupKey")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset?>("ConfirmedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("DismissReason")
+                    .HasColumnType("text");
+
+                b.Property<string>("EvidenceHash")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<DateOnly>("LocalDate")
+                    .HasColumnType("date");
+
+                b.Property<Guid>("OwnerId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("PenaltyStatus")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<int>("PolicyVersion")
+                    .HasColumnType("integer");
+
+                b.Property<Guid?>("PrimaryIncidentId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid?>("PrimaryOccurrenceId")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("RawCandidateXp")
+                    .HasColumnType("integer");
+
+                b.Property<Guid>("RuleId")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("RuleVersion")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset>("UpdatedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OwnerId", "LocalDate", "ChargeGroupKey");
+
+                b.ToTable("breach_assessments", "discipline");
+            });
+
+        modelBuilder.Entity("Backend.Modules.Discipline.Domain.DisruptionIncident", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Category")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("Classification")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("ClientId")
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Description")
+                    .HasColumnType("text");
+
+                b.Property<int?>("DurationMinutes")
+                    .HasColumnType("integer");
+
+                b.Property<DateTimeOffset?>("EndUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("EvidenceType")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<DateOnly>("LocalDate")
+                    .HasColumnType("date");
+
+                b.Property<Guid>("OwnerId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("PrecisionMode")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("ReviewStatus")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<Guid?>("RuleId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid?>("SourceId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("SourceType")
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset?>("StartUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("TimezoneAtOccurrence")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("TriggerNotes")
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset>("UpdatedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OwnerId", "LocalDate", "Classification");
+
+                b.ToTable("disruption_incidents", "discipline");
+            });
+
+        modelBuilder.Entity("Backend.Modules.Discipline.Domain.ImpactLink", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<DateOnly>("AffectedDate")
+                    .HasColumnType("date");
+
+                b.Property<int?>("ConfirmedMinutes")
+                    .HasColumnType("integer");
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int?>("EstimatedMinutes")
+                    .HasColumnType("integer");
+
+                b.Property<string>("EvidenceType")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<Guid>("IncidentId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Notes")
+                    .HasColumnType("text");
+
+                b.Property<string>("Outcome")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<Guid>("OwnerId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("TargetId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("TargetType")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset>("UpdatedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTimeOffset?>("VerifiedEndUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTimeOffset?>("VerifiedStartUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("Version")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OwnerId", "IncidentId");
+
+                b.HasIndex("OwnerId", "TargetType", "TargetId");
+
+                b.ToTable("impact_links", "discipline");
+            });
+
         modelBuilder.Entity("Backend.Modules.Finance.Domain.FinanceAccount", b =>
             {
                 b.Property<Guid>("Id")
@@ -631,6 +1008,83 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("transactions", "finance");
             });
 
+        modelBuilder.Entity("Backend.Modules.Focus.Domain.DistractionLog", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Category")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int?>("DurationMinutes")
+                    .HasColumnType("integer");
+
+                b.Property<Guid?>("FocusSessionId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateOnly>("LocalDate")
+                    .HasColumnType("date");
+
+                b.Property<string>("Notes")
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset>("OccurredAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("OwnerId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Trigger")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset>("UpdatedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("Version")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OwnerId", "LocalDate");
+
+                b.ToTable("distraction_logs", "focus");
+            });
+
+        modelBuilder.Entity("Backend.Modules.Focus.Domain.FocusSegment", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset?>("EndUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("FocusSessionId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("OwnerId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("SegmentType")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset>("StartUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OwnerId", "FocusSessionId", "StartUtc");
+
+                b.ToTable("focus_segments", "focus");
+            });
+
         modelBuilder.Entity("Backend.Modules.Focus.Domain.FocusSession", b =>
             {
                 b.Property<Guid>("Id")
@@ -646,6 +1100,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset>("CreatedAtUtc")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<bool>("IsLongSessionConfirmed")
+                    .HasColumnType("boolean");
+
                 b.Property<DateTimeOffset?>("LastResumedAtUtc")
                     .HasColumnType("timestamp with time zone");
 
@@ -657,10 +1114,19 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("text");
 
+                b.Property<string>("Notes")
+                    .HasColumnType("text");
+
                 b.Property<Guid>("OwnerId")
                     .HasColumnType("uuid");
 
+                b.Property<Guid?>("PrimaryCategoryId")
+                    .HasColumnType("uuid");
+
                 b.Property<Guid?>("ProjectId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid?>("ScheduleBlockId")
                     .HasColumnType("uuid");
 
                 b.Property<Guid?>("SkillId")
@@ -673,6 +1139,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("text");
 
+                b.Property<int?>("TargetDurationMinutes")
+                    .HasColumnType("integer");
+
                 b.Property<Guid?>("TaskId")
                     .HasColumnType("uuid");
 
@@ -684,6 +1153,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone");
 
                 b.Property<int>("Version")
+                    .IsConcurrencyToken()
                     .HasColumnType("integer");
 
                 b.HasKey("Id");
@@ -691,6 +1161,316 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("OwnerId", "StartedAtUtc");
 
                 b.ToTable("focus_sessions", "focus");
+            });
+
+        modelBuilder.Entity("Backend.Modules.Focus.Domain.ScreenTimeLog", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<string>("AppOrCategory")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTimeOffset?>("EndUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<bool>("IsIntentional")
+                    .HasColumnType("boolean");
+
+                b.Property<DateOnly>("LocalDate")
+                    .HasColumnType("date");
+
+                b.Property<int>("Minutes")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Notes")
+                    .HasColumnType("text");
+
+                b.Property<Guid>("OwnerId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Source")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset?>("StartUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTimeOffset>("UpdatedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("Version")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OwnerId", "LocalDate");
+
+                b.ToTable("screen_time_logs", "focus");
+            });
+
+        modelBuilder.Entity("Backend.Modules.Focus.Domain.TimeBudgetVersion", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("CategoryId")
+                    .HasColumnType("uuid");
+
+                b.Property<bool>("CountsDurationOnly")
+                    .HasColumnType("boolean");
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateOnly>("EffectiveFrom")
+                    .HasColumnType("date");
+
+                b.Property<DateOnly?>("EffectiveTo")
+                    .HasColumnType("date");
+
+                b.Property<bool>("IsArchived")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<int>("Minutes")
+                    .HasColumnType("integer");
+
+                b.Property<Guid>("OwnerId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("PeriodType")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset>("UpdatedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OwnerId", "PeriodType", "EffectiveFrom");
+
+                b.ToTable("time_budget_versions", "focus");
+            });
+
+        modelBuilder.Entity("Backend.Modules.Focus.Domain.TimeCategory", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("DisplayColor")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<bool>("IsArchived")
+                    .HasColumnType("boolean");
+
+                b.Property<bool>("IsPrivate")
+                    .HasColumnType("boolean");
+
+                b.Property<bool>("IsSystem")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("LifeArea")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<Guid>("OwnerId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid?>("ParentId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Slug")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<int>("SortOrder")
+                    .HasColumnType("integer");
+
+                b.Property<DateTimeOffset>("UpdatedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OwnerId", "Slug")
+                    .IsUnique();
+
+                b.ToTable("time_categories", "focus");
+            });
+
+        modelBuilder.Entity("Backend.Modules.Focus.Domain.TimeLog", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<string>("ClientId")
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("DurationSeconds")
+                    .HasColumnType("integer");
+
+                b.Property<DateTimeOffset?>("EndUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<bool>("IsDeleted")
+                    .HasColumnType("boolean");
+
+                b.Property<bool>("IsOverlapResolved")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("LifeArea")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<DateOnly>("LocalDate")
+                    .HasColumnType("date");
+
+                b.Property<string>("Notes")
+                    .HasColumnType("text");
+
+                b.Property<Guid>("OwnerId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("PrecisionMode")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<Guid?>("PrimaryCategoryId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid?>("ProjectId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid?>("ScheduleBlockId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid?>("SkillId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Source")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<Guid?>("SourceActivityId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset?>("StartUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid?>("TaskId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("TimezoneAtOccurrence")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset>("UpdatedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OwnerId", "ClientId")
+                    .IsUnique()
+                    .HasFilter("\"ClientId\" IS NOT NULL");
+
+                b.HasIndex("OwnerId", "LocalDate");
+
+                b.HasIndex("OwnerId", "StartUtc", "EndUtc");
+
+                b.ToTable("time_logs", "focus");
+            });
+
+        modelBuilder.Entity("Backend.Modules.Gamification.Domain.DailyImpactReconciliation", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<string>("AllocationTraceJson")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<int>("AppliedDeductionXp")
+                    .HasColumnType("integer");
+
+                b.Property<int>("CalculationRevision")
+                    .HasColumnType("integer");
+
+                b.Property<int>("CapXp")
+                    .HasColumnType("integer");
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("GrossEarnedXp")
+                    .HasColumnType("integer");
+
+                b.Property<DateOnly>("LocalDate")
+                    .HasColumnType("date");
+
+                b.Property<int>("NetXp")
+                    .HasColumnType("integer");
+
+                b.Property<Guid>("OwnerId")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("PolicyVersion")
+                    .HasColumnType("integer");
+
+                b.Property<int>("RawEligibleXp")
+                    .HasColumnType("integer");
+
+                b.Property<DateTimeOffset>("UpdatedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OwnerId", "LocalDate")
+                    .IsUnique();
+
+                b.ToTable("daily_impact_reconciliations", "gamification");
             });
 
         modelBuilder.Entity("Backend.Modules.Gamification.Domain.XpEntry", b =>
@@ -702,6 +1482,25 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("Amount")
                     .HasColumnType("integer");
 
+                b.Property<Guid?>("AssessmentId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateOnly>("AttributedLocalDate")
+                    .HasColumnType("date");
+
+                b.Property<int?>("CalculationRevision")
+                    .HasColumnType("integer");
+
+                b.Property<string>("ChargeGroupKey")
+                    .HasColumnType("text");
+
+                b.Property<Guid?>("CorrectionRefEntryId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("EntryType")
+                    .IsRequired()
+                    .HasColumnType("text");
+
                 b.Property<bool>("IsReversal")
                     .HasColumnType("boolean");
 
@@ -711,6 +1510,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("OwnerId")
                     .HasColumnType("uuid");
 
+                b.Property<int?>("PolicyVersion")
+                    .HasColumnType("integer");
+
                 b.Property<string>("Reason")
                     .IsRequired()
                     .HasColumnType("text");
@@ -718,6 +1520,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("RewardKey")
                     .IsRequired()
                     .HasColumnType("text");
+
+                b.Property<int?>("RuleVersion")
+                    .HasColumnType("integer");
 
                 b.Property<Guid>("SourceId")
                     .HasColumnType("uuid");
@@ -731,7 +1536,62 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("OwnerId", "RewardKey")
                     .IsUnique();
 
+                b.HasIndex("OwnerId", "AttributedLocalDate", "EntryType");
+
                 b.ToTable("xp_entries", "gamification");
+            });
+
+        modelBuilder.Entity("Backend.Modules.Gamification.Domain.XpImpactPolicyVersion", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset?>("ConsentedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateOnly>("EffectiveFrom")
+                    .HasColumnType("date");
+
+                b.Property<DateOnly?>("EffectiveTo")
+                    .HasColumnType("date");
+
+                b.Property<bool>("IsEnabled")
+                    .HasColumnType("boolean");
+
+                b.Property<int>("MaxDailyDeductionXp")
+                    .HasColumnType("integer");
+
+                b.Property<int>("MaxDailyFractionPercent")
+                    .HasColumnType("integer");
+
+                b.Property<int>("MaxGroupDeductionXp")
+                    .HasColumnType("integer");
+
+                b.Property<Guid>("OwnerId")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("PolicyVersion")
+                    .HasColumnType("integer");
+
+                b.Property<DateTimeOffset>("UpdatedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OwnerId", "EffectiveFrom");
+
+                b.HasIndex("OwnerId", "PolicyVersion")
+                    .IsUnique();
+
+                b.ToTable("xp_impact_policy_versions", "gamification");
             });
 
         modelBuilder.Entity("Backend.Modules.Goals.Domain.Goal", b =>
@@ -1593,6 +2453,89 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("preferences", "notifications");
             });
 
+        modelBuilder.Entity("Backend.Modules.Planning.Domain.BlockActualLink", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<int>("AllocatedMinutes")
+                    .HasColumnType("integer");
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Notes")
+                    .HasColumnType("text");
+
+                b.Property<Guid>("OwnerId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("ScheduleBlockId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("SourceId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("SourceType")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset>("UpdatedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("Version")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OwnerId", "ScheduleBlockId", "SourceType", "SourceId")
+                    .IsUnique();
+
+                b.ToTable("block_actual_links", "planning");
+            });
+
+        modelBuilder.Entity("Backend.Modules.Planning.Domain.DailyPriorityLink", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateOnly>("Date")
+                    .HasColumnType("date");
+
+                b.Property<Guid?>("GoalId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("OwnerId")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("Rank")
+                    .HasColumnType("integer");
+
+                b.Property<Guid?>("TaskId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset>("UpdatedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("Version")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OwnerId", "Date", "Rank");
+
+                b.ToTable("daily_priority_links", "planning");
+            });
+
         modelBuilder.Entity("Backend.Modules.Planning.Domain.Mission", b =>
             {
                 b.Property<Guid>("Id")
@@ -1657,8 +2600,18 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("OwnerId")
                     .HasColumnType("uuid");
 
+                b.Property<Guid?>("PredecessorPlanId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset?>("PublishedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
                 b.Property<DateOnly>("StartDate")
                     .HasColumnType("date");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasColumnType("text");
 
                 b.Property<string>("Title")
                     .IsRequired()
@@ -1668,11 +2621,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone");
 
                 b.Property<int>("Version")
+                    .IsConcurrencyToken()
                     .HasColumnType("integer");
 
                 b.HasKey("Id");
 
-                b.HasIndex("OwnerId");
+                b.HasIndex("OwnerId", "Status", "StartDate");
 
                 b.ToTable("plans", "planning");
             });
@@ -1713,6 +2667,13 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAdd()
                     .HasColumnType("uuid");
 
+                b.Property<string>("BlockKind")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<Guid?>("CategoryId")
+                    .HasColumnType("uuid");
+
                 b.Property<DateTimeOffset>("CreatedAtUtc")
                     .HasColumnType("timestamp with time zone");
 
@@ -1722,9 +2683,27 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<TimeOnly>("EndTime")
                     .HasColumnType("time without time zone");
 
+                b.Property<Guid?>("GoalId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid?>("HabitId")
+                    .HasColumnType("uuid");
+
+                b.Property<bool>("IsDraft")
+                    .HasColumnType("boolean");
+
                 b.Property<string>("LifeArea")
                     .IsRequired()
                     .HasColumnType("text");
+
+                b.Property<Guid>("LogicalBlockId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("OccurrenceKey")
+                    .HasColumnType("text");
+
+                b.Property<Guid?>("OriginTemplateRuleId")
+                    .HasColumnType("uuid");
 
                 b.Property<Guid>("OwnerId")
                     .HasColumnType("uuid");
@@ -1735,11 +2714,87 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("PlanVersionNumber")
                     .HasColumnType("integer");
 
+                b.Property<int>("PlannedDurationMinutes")
+                    .HasColumnType("integer");
+
+                b.Property<Guid?>("ProjectId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid?>("RescheduledFromBlockId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid?>("SkillId")
+                    .HasColumnType("uuid");
+
                 b.Property<TimeOnly>("StartTime")
                     .HasColumnType("time without time zone");
 
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("StatusReason")
+                    .HasColumnType("text");
+
+                b.Property<Guid?>("TaskId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("TimezoneId")
+                    .IsRequired()
+                    .HasColumnType("text");
+
                 b.Property<string>("Title")
                     .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset>("UpdatedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OwnerId", "LogicalBlockId");
+
+                b.HasIndex("OwnerId", "Date", "IsDraft");
+
+                b.ToTable("schedule_blocks", "planning");
+            });
+
+        modelBuilder.Entity("Backend.Modules.Planning.Domain.ScheduleOverride", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<TimeOnly?>("EndTime")
+                    .HasColumnType("time without time zone");
+
+                b.Property<DateOnly>("OccurrenceDate")
+                    .HasColumnType("date");
+
+                b.Property<string>("OverrideType")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<Guid>("OwnerId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Reason")
+                    .HasColumnType("text");
+
+                b.Property<TimeOnly?>("StartTime")
+                    .HasColumnType("time without time zone");
+
+                b.Property<Guid>("TemplateRuleId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Title")
                     .HasColumnType("text");
 
                 b.Property<DateTimeOffset>("UpdatedAtUtc")
@@ -1750,9 +2805,56 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
-                b.HasIndex("OwnerId", "Date");
+                b.HasIndex("OwnerId", "TemplateRuleId", "OccurrenceDate")
+                    .IsUnique();
 
-                b.ToTable("schedule_blocks", "planning");
+                b.ToTable("schedule_overrides", "planning");
+            });
+
+        modelBuilder.Entity("Backend.Modules.Planning.Domain.ScheduleTemplate", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Description")
+                    .HasColumnType("text");
+
+                b.Property<DateOnly>("EffectiveFrom")
+                    .HasColumnType("date");
+
+                b.Property<DateOnly?>("EffectiveTo")
+                    .HasColumnType("date");
+
+                b.Property<bool>("IsDefault")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<Guid>("OwnerId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset>("UpdatedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OwnerId", "Status");
+
+                b.ToTable("schedule_templates", "planning");
             });
 
         modelBuilder.Entity("Backend.Modules.Planning.Domain.TargetVersion", b =>
@@ -1790,6 +2892,85 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("OwnerId", "LifeArea", "EffectiveFrom");
 
                 b.ToTable("target_versions", "planning");
+            });
+
+        modelBuilder.Entity("Backend.Modules.Planning.Domain.TemplateRule", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<string>("BlockKind")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<Guid?>("CategoryId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateOnly>("EffectiveFrom")
+                    .HasColumnType("date");
+
+                b.Property<DateOnly?>("EffectiveTo")
+                    .HasColumnType("date");
+
+                b.Property<TimeOnly>("EndTime")
+                    .HasColumnType("time without time zone");
+
+                b.Property<Guid?>("HabitId")
+                    .HasColumnType("uuid");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("LifeArea")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<Guid>("OwnerId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid?>("ProjectId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid?>("SkillId")
+                    .HasColumnType("uuid");
+
+                b.Property<TimeOnly>("StartTime")
+                    .HasColumnType("time without time zone");
+
+                b.Property<Guid?>("TaskId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("TemplateId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("TimezoneId")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset>("UpdatedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("integer");
+
+                b.Property<string>("WeekdaysCsv")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OwnerId", "TemplateId");
+
+                b.ToTable("template_rules", "planning");
             });
 
         modelBuilder.Entity("Backend.Modules.ProfessionalDevelopment.Domain.PracticeSession", b =>

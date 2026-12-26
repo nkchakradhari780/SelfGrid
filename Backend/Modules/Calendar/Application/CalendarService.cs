@@ -34,7 +34,7 @@ public sealed class CalendarService(AppDbContext db) : ICalendarService
             .ToListAsync(ct);
 
         var blocks = await db.ScheduleBlocks
-            .Where(b => b.OwnerId == ownerId && b.Date >= from && b.Date <= to)
+            .Where(b => b.OwnerId == ownerId && !b.IsDraft && b.Status != "Cancelled" && b.Date >= from && b.Date <= to)
             .ToListAsync(ct);
 
         var tasks = await db.Tasks
@@ -51,7 +51,7 @@ public sealed class CalendarService(AppDbContext db) : ICalendarService
 
         feed.AddRange(blocks.Select(b => new CalendarFeedItemDto(
             b.Id, "schedule_block", b.Title, b.LifeArea,
-            b.Date, b.StartTime, b.EndTime, false, "planned")));
+            b.Date, b.StartTime, b.EndTime, false, b.Status.ToLowerInvariant())));
 
         feed.AddRange(tasks.Select(t => new CalendarFeedItemDto(
             t.Id, "task_due", t.Title, t.LifeArea,

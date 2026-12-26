@@ -1,52 +1,112 @@
-<div class="max-w-4xl mx-auto space-y-6">
+<div class="max-w-5xl mx-auto space-y-5">
   <div>
-    <h1 class="text-2xl font-bold tracking-tight">Focus Timer</h1>
-    <p class="text-sm text-slate-500 mt-0.5">Live active-duration timer linked to tasks, projects, or skills (survives page refresh).</p>
+    <h1 class="text-2xl font-bold tracking-tight">Focus Timer &amp; Sessions</h1>
+    <p class="text-sm text-slate-500 mt-0.5">Server-anchored Pomodoro, countdown, and stopwatch with segment recovery across tabs.</p>
   </div>
 
-  <form (ngSubmit)="start()" class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs space-y-3 text-xs">
-    <div class="flex gap-2">
-      <input [(ngModel)]="title" name="title" placeholder="What are you focusing on?" required class="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm bg-transparent" />
-      <button type="submit" class="rounded-lg bg-indigo-600 text-white px-5 py-2 text-sm font-medium hover:bg-indigo-500">Start Focus</button>
-    </div>
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-      <select [(ngModel)]="taskId" name="taskId" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent">
-        <option value="">Link Task (optional)</option>
-        @for (t of tasks(); track t.id) { <option [value]="t.id">{{ t.title }}</option> }
-      </select>
-      <select [(ngModel)]="projectId" name="projectId" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent">
-        <option value="">Link Project (optional)</option>
-        @for (p of projects(); track p.id) { <option [value]="p.id">{{ p.name }}</option> }
-      </select>
-      <select [(ngModel)]="skillId" name="skillId" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent">
-        <option value="">Link Skill (optional)</option>
-        @for (s of skills(); track s.id) { <option [value]="s.id">{{ s.name }}</option> }
-      </select>
-    </div>
-  </form>
+  <app-tm-nav />
 
-  <ul class="space-y-2.5">
-    @for (s of sessions(); track s.id) {
-      <li class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-5 py-4 text-sm shadow-xs">
-        <div class="flex items-center gap-3">
-          <span class="font-mono text-xl font-bold" [class.text-indigo-600]="s.status === 'running'">{{ liveElapsedFormatted(s) }}</span>
-          <div>
-            <p class="font-semibold">{{ s.title }}</p>
-            <p class="text-xs text-slate-500">{{ s.status }} · {{ s.mode }}</p>
-          </div>
+  @if (error()) {
+    <div class="rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/30 px-4 py-2.5 text-sm text-rose-700 dark:text-rose-300">{{ error() }}</div>
+  }
+  @if (statusMsg()) {
+    <div class="rounded-xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50 dark:bg-emerald-950/30 px-4 py-2.5 text-sm text-emerald-700 dark:text-emerald-300">{{ statusMsg() }}</div>
+  }
+
+  @if (activeDetail(); as ad) {
+    @let s = ad.session;
+    <div class="rounded-2xl border-2 border-indigo-500/50 bg-white dark:bg-slate-900 p-5 shadow-xs space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <span class="rounded-full bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 px-2.5 py-0.5 text-[11px] font-semibold uppercase">
+            {{ s.status }} · {{ s.mode.replace('_', ' ') }}
+          </span>
+          <h2 class="text-xl font-bold mt-1">{{ s.title }}</h2>
+          <p class="text-xs text-slate-500">{{ ad.segments.length }} tracked segment(s)</p>
         </div>
-        <div class="flex gap-2">
+
+        <div class="text-right">
+          <p class="font-mono text-4xl font-bold text-indigo-600 dark:text-indigo-400">{{ liveElapsedFormatted(s) }}</p>
+          @if (remainingFormatted(s); as rem) {
+            <p class="text-xs text-slate-500 mt-0.5">Remaining: <span class="font-mono font-semibold">{{ rem }}</span></p>
+          }
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs pt-2 border-t border-slate-100 dark:border-slate-800">
+        <input [(ngModel)]="completeNotes" name="completeNotes" placeholder="Session outcome / notes..." class="sm:col-span-2 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 bg-transparent" />
+        <input type="number" [(ngModel)]="adjustedMinutes" name="adjustedMinutes" min="0" max="1440" placeholder="Override active min (opt)" class="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 bg-transparent" />
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap gap-2">
           @if (s.status === 'running') {
-            <button (click)="action(s.id, 'pause')" class="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs font-medium">Pause</button>
+            <button type="button" (click)="action(s.id, 'pause')" class="rounded-lg border border-slate-300 dark:border-slate-700 px-4 py-1.5 text-xs font-medium">Pause</button>
+          } @else {
+            <button type="button" (click)="action(s.id, 'resume')" class="rounded-lg bg-indigo-600 text-white px-4 py-1.5 text-xs font-medium">Resume</button>
           }
-          @if (s.status === 'paused') {
-            <button (click)="action(s.id, 'resume')" class="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs font-medium">Resume</button>
-          }
-          @if (s.status !== 'completed') {
-            <button (click)="action(s.id, 'complete')" class="rounded-lg bg-emerald-600 text-white px-3 py-1.5 text-xs font-medium hover:bg-emerald-500">Complete</button>
-          }
+          <button type="button" (click)="complete(s.id)" class="rounded-lg bg-emerald-600 text-white px-4 py-1.5 text-xs font-medium hover:bg-emerald-500">Complete &amp; Save</button>
+          <button type="button" (click)="action(s.id, 'discard')" class="rounded-lg border border-rose-300 dark:border-rose-800 text-rose-600 dark:text-rose-400 px-3 py-1.5 text-xs font-medium">Discard</button>
         </div>
-      </li>
-    }
-  </ul>
+
+        <form (ngSubmit)="logQuickInterruption(s.id)" class="flex gap-1.5 text-xs">
+          <input [(ngModel)]="interruptionTrigger" name="interruptionTrigger" placeholder="Quick log interruption..." class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1 bg-transparent" />
+          <button type="submit" class="rounded-lg border border-slate-300 dark:border-slate-700 px-2.5 py-1 font-medium">+ Interruption</button>
+        </form>
+      </div>
+    </div>
+  } @else {
+    <form (ngSubmit)="start()" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs space-y-3 text-xs">
+      <div class="flex flex-wrap gap-2">
+        <input [(ngModel)]="title" name="title" placeholder="What are you focusing on?" required class="flex-1 min-w-48 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm bg-transparent" />
+        <select [(ngModel)]="mode" name="mode" (change)="onModeChange()" class="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 bg-transparent">
+          <option value="pomodoro">Pomodoro</option>
+          <option value="countdown">Countdown</option>
+          <option value="stopwatch">Stopwatch</option>
+          <option value="deep_work">Deep Work</option>
+        </select>
+        @if (mode !== 'stopwatch') {
+          <input type="number" [(ngModel)]="targetDurationMinutes" name="targetDurationMinutes" min="1" max="480" title="Target minutes" class="w-20 rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-2 bg-transparent" />
+        }
+        <button type="submit" class="rounded-lg bg-indigo-600 text-white px-5 py-2 text-sm font-medium hover:bg-indigo-500">Start Focus</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+        <select [(ngModel)]="primaryCategoryId" name="primaryCategoryId" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent">
+          @for (c of categories(); track c.id) { <option [value]="c.id">{{ c.name }}</option> }
+        </select>
+        <select [(ngModel)]="taskId" name="taskId" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent">
+          <option value="">Link Task (opt)</option>
+          @for (t of tasks(); track t.id) { <option [value]="t.id">{{ t.title }}</option> }
+        </select>
+        <select [(ngModel)]="projectId" name="projectId" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent">
+          <option value="">Link Project (opt)</option>
+          @for (p of projects(); track p.id) { <option [value]="p.id">{{ p.name }}</option> }
+        </select>
+        <select [(ngModel)]="skillId" name="skillId" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent">
+          <option value="">Link Skill (opt)</option>
+          @for (s of skills(); track s.id) { <option [value]="s.id">{{ s.name }}</option> }
+        </select>
+      </div>
+    </form>
+  }
+
+  <div class="space-y-2">
+    <h2 class="text-sm font-semibold text-slate-600 dark:text-slate-300">Recent Focus Sessions</h2>
+    <ul class="space-y-2">
+      @for (s of sessions(); track s.id) {
+        <li class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 text-sm shadow-xs">
+          <div class="flex items-center gap-3">
+            <span class="font-mono text-base font-bold" [class.text-indigo-600]="s.status === 'running'">{{ liveElapsedFormatted(s) }}</span>
+            <div>
+              <p class="font-semibold">{{ s.title }}</p>
+              <p class="text-xs text-slate-500 capitalize">{{ s.status }} · {{ s.mode.replace('_', ' ') }} · {{ s.startedAtUtc.slice(0, 10) }}</p>
+            </div>
+          </div>
+          @if (s.notes) {
+            <span class="text-xs text-slate-400 max-w-xs truncate">{{ s.notes }}</span>
+          }
+        </li>
+      }
+    </ul>
+  </div>
 </div>

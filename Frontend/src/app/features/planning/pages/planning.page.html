@@ -1,82 +1,268 @@
-<div class="max-w-5xl mx-auto space-y-6">
-  <div>
-    <h1 class="text-2xl font-bold tracking-tight">Planner &amp; Capacity</h1>
-    <p class="text-sm text-slate-500 mt-0.5">Build plans and allocate conflict-free time blocks within your daily capacity.</p>
+<div class="max-w-7xl mx-auto space-y-5">
+  <app-planner-nav />
+
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight">Weekly Schedule &amp; Capacity</h1>
+      @if (week(); as w) {
+        <p class="text-xs text-slate-500 mt-0.5">
+          {{ w.weekStart }} → {{ w.weekEnd }} · {{ w.timezone }}
+        </p>
+      }
+    </div>
+
+    <div class="flex items-center gap-1.5 text-xs">
+      <button type="button" (click)="shiftWeek(-7)" class="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 hover:bg-slate-100 dark:hover:bg-slate-800">‹ Prev Week</button>
+      <button type="button" (click)="selectedDate.goToday()" class="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 font-medium hover:bg-slate-100 dark:hover:bg-slate-800">This Week</button>
+      <button type="button" (click)="shiftWeek(7)" class="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 hover:bg-slate-100 dark:hover:bg-slate-800">Next Week ›</button>
+      <a routerLink="/planning/templates" class="rounded-lg bg-indigo-600 text-white px-3 py-1.5 font-medium">Manage Templates</a>
+    </div>
   </div>
 
-  @if (capacity(); as cap) {
-    <section class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-2 text-xs">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <span class="font-semibold">Capacity on {{ cap.date }}</span>
-        <span class="text-slate-500">
-          Sleep {{ (cap.protectedSleepMinutes / 60).toFixed(1) }}h · Work+Commute {{ (cap.protectedWorkAndCommuteMinutes / 60).toFixed(1) }}h · Planned {{ (cap.plannedBlockMinutes / 60).toFixed(1) }}h ·
-          <strong class="text-emerald-600">Free {{ (cap.remainingFreeMinutes / 60).toFixed(1) }}h</strong>
-        </span>
-      </div>
-      <div class="h-2 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden flex">
-        <div class="bg-slate-400" [style.width.%]="(cap.protectedSleepMinutes / 1440) * 100"></div>
-        <div class="bg-amber-500" [style.width.%]="(cap.protectedWorkAndCommuteMinutes / 1440) * 100"></div>
-        <div class="bg-indigo-600" [style.width.%]="(cap.plannedBlockMinutes / 1440) * 100"></div>
-      </div>
-    </section>
+  @if (error()) {
+    <div class="rounded-xl border border-rose-200 bg-rose-50 dark:bg-rose-950/40 dark:border-rose-900 p-3 text-xs text-rose-700 dark:text-rose-300" role="alert">
+      {{ error() }}
+    </div>
+  }
+  @if (notice()) {
+    <div class="rounded-xl border border-emerald-200 bg-emerald-50 dark:bg-emerald-950/40 dark:border-emerald-900 p-3 text-xs text-emerald-700 dark:text-emerald-300">
+      {{ notice() }}
+    </div>
   }
 
-  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-    <!-- Plans -->
-    <section class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
-      <h2 class="text-sm font-semibold">Plans</h2>
-      <form (ngSubmit)="createPlan()" class="flex gap-2 text-xs">
-        <input [(ngModel)]="title" name="title" placeholder="New plan title..." required class="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 bg-transparent" />
-        <select [(ngModel)]="horizon" name="horizon" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent">
-          <option value="daily">Daily</option>
-          <option value="weekly">Weekly</option>
-          <option value="monthly">Monthly</option>
-        </select>
-        <button type="submit" class="rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-3 py-1.5 font-medium">Create</button>
-      </form>
-      <ul class="space-y-2 text-sm">
-        @for (p of plans(); track p.id) {
-          <li class="rounded-lg border border-slate-100 dark:border-slate-800 px-3 py-2 flex items-center justify-between">
-            <span class="font-medium">{{ p.title }}</span>
-            <span class="text-xs text-slate-500">{{ p.horizon }} · {{ p.startDate }} → {{ p.endDate }}</span>
-          </li>
-        }
-      </ul>
-    </section>
+  @if (loading()) {
+    <div class="h-64 rounded-2xl bg-slate-100 dark:bg-slate-800/50 animate-pulse"></div>
+  } @else if (week(); as w) {
+    <!-- Weekly KPI Summary -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+      <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+        <p class="text-slate-500">Net Flexible Capacity</p>
+        <p class="text-xl font-bold mt-1">{{ hours(w.totalNetFlexibleMinutes) }}</p>
+      </div>
+      <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+        <p class="text-slate-500">Planned Flexible</p>
+        <p class="text-xl font-bold mt-1 text-indigo-600 dark:text-indigo-400">{{ hours(w.totalPlannedFlexibleMinutes) }}</p>
+      </div>
+      <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+        <p class="text-slate-500">Matched Actual</p>
+        <p class="text-xl font-bold mt-1 text-emerald-600 dark:text-emerald-400">{{ hours(w.totalMatchedActualMinutes) }}</p>
+      </div>
+      <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+        <p class="text-slate-500">Unscheduled Task Demand</p>
+        <p class="text-xl font-bold mt-1">{{ hours(w.totalUnscheduledDemandMinutes) }} ({{ w.unscheduledTasks.length }} tasks)</p>
+      </div>
+    </div>
 
-    <!-- Schedule Blocks -->
-    <section class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
-      <h2 class="text-sm font-semibold">Schedule Blocks for {{ selectedDate.date() }}</h2>
-      @if (error()) {
-        <div class="rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-700" role="alert">{{ error() }}</div>
-      }
-      @if (plans().length === 0) {
-        <p class="text-xs text-slate-500">Create a plan on the left first to add schedule blocks.</p>
-      } @else {
-        <form (ngSubmit)="addBlock()" class="space-y-2 text-xs">
-          <div class="flex gap-2">
-            <select [(ngModel)]="selectedPlanId" name="selectedPlanId" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent">
-              @for (p of plans(); track p.id) { <option [value]="p.id">{{ p.title }}</option> }
+    <!-- Conflict Alerts -->
+    @if (w.conflicts.length > 0) {
+      <section class="rounded-xl border border-amber-200 dark:border-amber-900 bg-amber-50/70 dark:bg-amber-950/30 p-3.5 text-xs space-y-1">
+        <p class="font-semibold text-amber-800 dark:text-amber-300">Schedule Conflicts &amp; Warnings ({{ w.conflicts.length }})</p>
+        @for (c of w.conflicts; track $index) {
+          <p class="text-amber-700 dark:text-amber-400">
+            <span class="font-mono">{{ c.date }}</span> [{{ c.severity }}]: {{ c.message }}
+          </p>
+        }
+      </section>
+    }
+
+    <!-- Draft & Block Authoring Toolbar -->
+    <section class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3 text-xs">
+      @if (!w.activeDraftPlan) {
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p class="font-semibold text-sm">Draft Workflow</p>
+            <p class="text-slate-500">Create a draft week (optionally materialized from a reusable template) to safely edit blocks before publishing.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select [(ngModel)]="selectedTemplateId" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent">
+              <option value="">Copy published / blank</option>
+              @for (t of templates(); track t.template.id) {
+                <option [value]="t.template.id">{{ t.template.name }} ({{ t.rules.length }} rules)</option>
+              }
             </select>
-            <input [(ngModel)]="blockTitle" name="blockTitle" placeholder="Block title (e.g. System Design)..." required class="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 bg-transparent" />
+            <input [(ngModel)]="draftTitle" placeholder="Draft title (optional)" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent" />
+            <button type="button" (click)="createDraft()" class="rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-4 py-1.5 font-semibold">
+              Create Draft Week
+            </button>
           </div>
-          <div class="flex flex-wrap gap-2">
-            <input type="time" [(ngModel)]="blockStart" name="blockStart" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent" />
-            <input type="time" [(ngModel)]="blockEnd" name="blockEnd" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent" />
-            <input [(ngModel)]="blockArea" name="blockArea" placeholder="Area" class="w-28 rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent" />
-            <button type="submit" class="rounded-lg bg-indigo-600 text-white px-4 py-1.5 font-medium">Add Block</button>
+        </div>
+      } @else {
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 font-semibold">DRAFT</span>
+            <span class="font-semibold text-sm">{{ w.activeDraftPlan.title }}</span>
+            <span class="text-slate-500">(v{{ w.activeDraftPlan.version }})</span>
           </div>
-        </form>
-      }
+          <div class="flex items-center gap-2">
+            <button type="button" (click)="previewChanges()" class="rounded-lg border border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300 px-3 py-1.5 font-semibold hover:bg-indigo-50 dark:hover:bg-indigo-950/40">
+              Preview Diff &amp; Conflicts
+            </button>
+            @if (preview(); as p) {
+              <button
+                type="button"
+                [disabled]="!p.canPublish"
+                (click)="publishDraft()"
+                class="rounded-lg bg-emerald-600 disabled:opacity-40 text-white px-4 py-1.5 font-semibold"
+              >
+                Publish Draft ({{ p.diffs.length }} items)
+              </button>
+            }
+          </div>
+        </div>
 
-      <ul class="space-y-2 text-sm">
-        @for (b of blocks(); track b.id) {
-          <li class="rounded-lg border border-slate-100 dark:border-slate-800 px-3 py-2 flex items-center justify-between">
-            <span><span class="font-mono text-xs text-slate-500 mr-2">{{ b.startTime.slice(0, 5) }}–{{ b.endTime.slice(0, 5) }}</span>{{ b.title }}</span>
-            <span class="text-xs text-slate-400">{{ b.lifeArea }}</span>
-          </li>
+        <form (ngSubmit)="addDraftBlock()" class="flex flex-wrap items-center gap-2">
+          <select [(ngModel)]="blockDate" name="blockDate" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent">
+            @for (day of w.days; track day.date) {
+              <option [value]="day.date">{{ day.dayLabel }} ({{ day.date }})</option>
+            }
+          </select>
+          <input [(ngModel)]="blockTitle" name="blockTitle" placeholder="Add draft block title..." required class="flex-1 min-w-[180px] rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 bg-transparent" />
+          <select [(ngModel)]="blockKind" name="blockKind" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent">
+            <option value="Flexible">Flexible</option>
+            <option value="Fixed">Fixed</option>
+            <option value="Buffer">Buffer</option>
+            <option value="Rest">Rest</option>
+          </select>
+          <input [(ngModel)]="blockArea" name="blockArea" placeholder="Area" class="w-24 rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent" />
+          <input type="time" [(ngModel)]="blockStart" name="blockStart" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2 py-1.5 bg-transparent" />
+          <input type="time" [(ngModel)]="blockEnd" name="blockEnd" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2 py-1.5 bg-transparent" />
+          <button type="submit" class="rounded-lg bg-indigo-600 text-white px-4 py-1.5 font-medium">+ Add to Draft</button>
+        </form>
+
+        @if (preview(); as p) {
+          <div class="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-semibold">Publish Preview · {{ p.canPublish ? 'Ready to publish' : 'Blocked by hard conflicts' }}</span>
+              <span class="font-mono text-[11px] text-slate-400">hash {{ p.diffHash.slice(0, 10) }}</span>
+            </div>
+            @for (hc of p.hardConflicts; track $index) {
+              <p class="text-rose-600 font-medium">Hard conflict ({{ hc.date }}): {{ hc.message }}</p>
+            }
+            @for (wMsg of p.warnings; track $index) {
+              <p class="text-amber-600">Warning ({{ wMsg.date }}): {{ wMsg.message }}</p>
+            }
+            <div class="flex flex-wrap gap-1.5">
+              @for (df of p.diffs; track $index) {
+                <span class="px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                  <strong>{{ df.changeType }}</strong> {{ df.date }} {{ df.startTime.slice(0, 5) }} {{ df.title }}
+                </span>
+              }
+            </div>
+          </div>
         }
-      </ul>
+      }
     </section>
-  </div>
+
+    <!-- 7-Day Columns + Unscheduled Backlog -->
+    <div class="grid grid-cols-1 xl:grid-cols-4 gap-5 items-start">
+      <div class="xl:col-span-3 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+        @for (day of w.days; track day.date) {
+          <section class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 space-y-2.5 flex flex-col">
+            <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
+              <div>
+                <a [routerLink]="['/planning/day', day.date]" class="font-semibold text-sm hover:underline">
+                  {{ day.dayLabel }} · {{ day.date.slice(5) }}
+                </a>
+                <p class="text-[11px] text-slate-500">
+                  {{ day.capacity.plannedFlexibleMinutes }}m / {{ day.capacity.netFlexibleMinutes }}m net
+                  @if (day.capacity.isOverbooked) {
+                    <span class="text-rose-600 font-semibold ml-1">Overbooked</span>
+                  }
+                </p>
+              </div>
+              <span class="text-[11px] text-slate-400">{{ day.priorities.length }} prio</span>
+            </div>
+
+            <!-- Capacity Bar -->
+            <div class="h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+              <div
+                class="h-full transition-all"
+                [class.bg-rose-500]="day.capacity.isOverbooked"
+                [class.bg-indigo-600]="!day.capacity.isOverbooked"
+                [style.width.%]="day.capacity.netFlexibleMinutes > 0 ? (day.capacity.plannedFlexibleMinutes * 100) / day.capacity.netFlexibleMinutes : 0"
+              ></div>
+            </div>
+
+            <!-- Draft Blocks -->
+            @for (b of day.draftBlocks; track b.id) {
+              <div class="rounded-lg border border-dashed border-indigo-300 dark:border-indigo-700 bg-indigo-50/40 dark:bg-indigo-950/20 p-2 text-xs space-y-1">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="font-semibold truncate">{{ b.title }}</span>
+                  <button type="button" (click)="deleteDraftBlock(b)" class="text-rose-600 hover:underline text-[11px]">Remove</button>
+                </div>
+                <p class="text-[11px] text-slate-500 font-mono">
+                  {{ b.startTime.slice(0, 5) }}–{{ b.endTime.slice(0, 5) }} · {{ b.blockKind }} · DRAFT
+                </p>
+              </div>
+            }
+
+            <!-- Published Blocks -->
+            @if (day.publishedBlocks.length === 0 && day.draftBlocks.length === 0) {
+              <p class="text-xs text-slate-400 py-3 text-center">No blocks scheduled</p>
+            } @else {
+              @for (b of day.publishedBlocks; track b.id) {
+                <div class="rounded-lg border border-slate-200 dark:border-slate-800 p-2 text-xs space-y-1.5">
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="font-semibold truncate">{{ b.title }}</span>
+                    <span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px]">{{ b.blockKind }}</span>
+                  </div>
+                  <p class="text-[11px] text-slate-500 font-mono">
+                    {{ b.startTime.slice(0, 5) }}–{{ b.endTime.slice(0, 5) }} · {{ b.matchedActualMinutes }}/{{ b.plannedDurationMinutes }}m
+                  </p>
+                  <div class="flex items-center justify-between gap-1 pt-0.5">
+                    <select
+                      [ngModel]="b.status"
+                      (ngModelChange)="setOutcome(b, $event)"
+                      class="rounded border border-slate-200 dark:border-slate-700 px-1.5 py-0.5 text-[11px] bg-transparent"
+                      aria-label="Block outcome"
+                    >
+                      <option value="Scheduled">Scheduled</option>
+                      <option value="Completed">Completed</option>
+                      <option value="Partial">Partial</option>
+                      <option value="Missed">Missed</option>
+                      <option value="Skipped">Skipped</option>
+                      <option value="Excused">Excused</option>
+                    </select>
+                    @if (b.status !== 'Completed') {
+                      <button type="button" (click)="moveTomorrow(b)" class="text-[11px] text-indigo-600 dark:text-indigo-400 hover:underline">
+                        Move +1d →
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
+            }
+          </section>
+        }
+      </div>
+
+      <!-- Unscheduled Task Demand Panel -->
+      <aside class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3 text-xs">
+        <div class="flex items-center justify-between">
+          <h2 class="font-semibold text-sm">Unscheduled Tasks</h2>
+          <a routerLink="/tasks" class="text-slate-500 hover:underline">All tasks →</a>
+        </div>
+        @if (w.unscheduledTasks.length === 0) {
+          <p class="text-slate-400 py-4 text-center">All open tasks are slotted or completed.</p>
+        } @else {
+          <ul class="space-y-2 max-h-[540px] overflow-y-auto pr-1">
+            @for (t of w.unscheduledTasks; track t.id) {
+              <li class="rounded-lg border border-slate-100 dark:border-slate-800 p-2.5 space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-medium truncate">{{ t.title }}</span>
+                  <span class="text-slate-400 shrink-0">{{ t.estimatedMinutes }}m</span>
+                </div>
+                <div class="flex items-center justify-between text-[11px] text-slate-500">
+                  <span>{{ t.lifeArea }} · {{ t.priority }}</span>
+                  <button type="button" (click)="slotTaskIntoDraft(t)" class="text-indigo-600 dark:text-indigo-400 font-medium hover:underline">
+                    + Slot into Draft
+                  </button>
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      </aside>
+    </div>
+  }
 </div>

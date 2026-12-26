@@ -1,0 +1,75 @@
+<div class="max-w-5xl mx-auto space-y-5">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight">Time Categories &amp; Tracking Settings</h1>
+      <p class="text-sm text-slate-500 mt-0.5">Configure primary time categories, privacy flags, and archive rules (historical logs remain preserved).</p>
+    </div>
+    <div class="flex gap-2 text-xs">
+      <a routerLink="/profile" class="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 font-medium">Availability &amp; Timezone ↗</a>
+      <a routerLink="/notifications" class="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 font-medium">Reminder Quiet Hours ↗</a>
+    </div>
+  </div>
+
+  <app-tm-nav />
+
+  @if (error()) {
+    <div class="rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/30 px-4 py-2.5 text-sm text-rose-700 dark:text-rose-300">{{ error() }}</div>
+  }
+  @if (statusMsg()) {
+    <div class="rounded-xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50 dark:bg-emerald-950/30 px-4 py-2.5 text-sm text-emerald-700 dark:text-emerald-300">{{ statusMsg() }}</div>
+  }
+
+  <form (ngSubmit)="create()" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs space-y-3 text-xs">
+    <h2 class="text-sm font-semibold">Add Custom Time Category</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-5 gap-2">
+      <input [(ngModel)]="name" name="name" placeholder="Category name..." required class="sm:col-span-2 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm bg-transparent" />
+      <select [(ngModel)]="lifeArea" name="lifeArea" class="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 bg-transparent">
+        <option value="work">Work</option>
+        <option value="learning">Learning</option>
+        <option value="projects">Projects</option>
+        <option value="communication">Communication</option>
+        <option value="health">Health</option>
+        <option value="finance">Finance</option>
+        <option value="personal">Personal</option>
+        <option value="reflection">Reflection</option>
+      </select>
+      <select [(ngModel)]="parentId" name="parentId" class="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 bg-transparent">
+        <option value="">Top-level category</option>
+        @for (c of categories(); track c.id) {
+          @if (!c.isArchived) { <option [value]="c.id">Child of: {{ c.name }}</option> }
+        }
+      </select>
+      <div class="flex items-center gap-2">
+        <input type="color" [(ngModel)]="displayColor" name="displayColor" class="h-9 w-12 rounded border border-slate-200 dark:border-slate-700 bg-transparent cursor-pointer" />
+        <button type="submit" class="flex-1 rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-4 py-2 font-medium">Add</button>
+      </div>
+    </div>
+    <label class="flex items-center gap-2 text-slate-500">
+      <input type="checkbox" [(ngModel)]="isPrivate" name="isPrivate" />
+      Private category (hidden from general Activity timelines)
+    </label>
+  </form>
+
+  <ul class="divide-y divide-slate-100 dark:divide-slate-800 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs">
+    @for (c of categories(); track c.id) {
+      <li class="px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <span class="w-3.5 h-3.5 rounded-full shrink-0" [style.backgroundColor]="c.displayColor"></span>
+          <div>
+            <span class="text-sm font-semibold" [class.line-through]="c.isArchived" [class.text-slate-400]="c.isArchived">{{ c.name }}</span>
+            <span class="ml-2 rounded bg-slate-100 dark:bg-slate-800 px-2 py-0.5 capitalize text-slate-500">{{ c.lifeArea }}</span>
+            @if (c.isSystem) { <span class="ml-1 text-[10px] text-slate-400">System</span> }
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" (click)="togglePrivate(c)" class="rounded border px-2.5 py-1" [class.border-amber-400]="c.isPrivate" [class.text-amber-600]="c.isPrivate">
+            {{ c.isPrivate ? 'Private' : 'Visible' }}
+          </button>
+          <button type="button" (click)="toggleArchive(c)" class="rounded border border-slate-300 dark:border-slate-700 px-2.5 py-1">
+            {{ c.isArchived ? 'Restore' : 'Archive' }}
+          </button>
+        </div>
+      </li>
+    }
+  </ul>
+</div>

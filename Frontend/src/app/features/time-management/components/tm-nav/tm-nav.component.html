@@ -1,0 +1,39 @@
+<nav
+  aria-label="Time Management sections"
+  class="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-1.5 text-xs shadow-xs"
+>
+  <a routerLink="/time-management" [routerLinkActiveOptions]="{ exact: true }" routerLinkActive="bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-semibold" class="rounded-lg px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+    Overview
+  </a>
+  <a routerLink="/time-management/day" routerLinkActive="bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-semibold" class="rounded-lg px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+    Day Audit
+  </a>
+  <a routerLink="/time-management/budgets" routerLinkActive="bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-semibold" class="rounded-lg px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+    Time Budgets
+  </a>
+  <a routerLink="/time-management/priorities" routerLinkActive="bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-semibold" class="rounded-lg px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+    Priorities
+  </a>
+  <a routerLink="/focus" routerLinkActive="bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-semibold" class="rounded-lg px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+    Focus Timer
+  </a>
+  <a routerLink="/time-management/logs" routerLinkActive="bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-semibold" class="rounded-lg px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+    Logs
+  </a>
+  <a routerLink="/time-management/distractions" routerLinkActive="bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-semibold" class="rounded-lg px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+    Distractions
+  </a>
+  <a routerLink="/time-management/analytics" routerLinkActive="bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-semibold" class="rounded-lg px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+    Analytics
+  </a>
+  <a routerLink="/time-management/settings" routerLinkActive="bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-semibold" class="rounded-lg px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+    Categories
+  </a>
+  <span class="hidden sm:inline mx-1 text-slate-300 dark:text-slate-700">|</span>
+  <a routerLink="/planning" class="rounded-lg px-2.5 py-1.5 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 transition">
+    Planner ↗
+  </a>
+  <a routerLink="/reviews" class="rounded-lg px-2.5 py-1.5 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 transition">
+    Reviews ↗
+  </a>
+</nav>

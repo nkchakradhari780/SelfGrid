@@ -1,0 +1,110 @@
+<div class="max-w-6xl mx-auto space-y-5">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight">Priorities &amp; Effort Workspace</h1>
+      <p class="text-sm text-slate-500 mt-0.5">Select top priorities, tune effort estimates on canonical Tasks, and batch by urgency.</p>
+    </div>
+    <a routerLink="/tasks" class="rounded-lg border border-slate-200 dark:border-slate-700 px-3.5 py-1.5 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800">
+      Open Canonical Tasks →
+    </a>
+  </div>
+
+  <app-tm-nav />
+
+  @if (statusMsg()) {
+    <div class="rounded-xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50 dark:bg-emerald-950/30 px-4 py-2.5 text-sm text-emerald-700 dark:text-emerald-300">{{ statusMsg() }}</div>
+  }
+
+  <!-- Top Priorities Today -->
+  <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs space-y-3">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h2 class="text-sm font-semibold">Top Focus Priorities Today ({{ topPriorities().length }} / 3)</h2>
+      <span class="text-xs text-slate-500">Estimated effort: <strong>{{ totalPlannedEffortMinutes() }} min</strong></span>
+    </div>
+    @if (topPriorities().length === 0) {
+      <p class="text-xs text-slate-500">No high-priority or due-today open tasks. Mark key tasks as High priority below.</p>
+    } @else {
+      <ul class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+        @for (t of topPriorities(); track t.id) {
+          <li class="rounded-xl border border-indigo-200 dark:border-indigo-900/50 bg-indigo-50/40 dark:bg-indigo-950/20 p-3.5 space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <p class="font-semibold text-sm">{{ t.title }}</p>
+              <button type="button" (click)="completeTask(t)" class="rounded bg-emerald-600 text-white px-2 py-0.5 text-[10px] font-medium shrink-0">Done</button>
+            </div>
+            <div class="flex items-center justify-between text-slate-500">
+              <span>{{ t.estimatedMinutes || 30 }}m est</span>
+              <a routerLink="/focus" class="text-indigo-600 dark:text-indigo-400 font-medium hover:underline">Focus →</a>
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+
+  <!-- 2x2 Matrix -->
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+    <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-2.5">
+      <h3 class="font-semibold text-sm text-rose-600 dark:text-rose-400">Urgent &amp; High Priority (Due &le; Today)</h3>
+      @for (t of quadrantDoNow(); track t.id) {
+        <div class="flex items-center justify-between gap-2 rounded-lg border border-slate-100 dark:border-slate-800 px-3 py-2">
+          <span class="font-medium truncate">{{ t.title }}</span>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <input type="number" [ngModel]="t.estimatedMinutes ?? 30" (change)="updateEstimate(t, +$any($event.target).value)" class="w-14 rounded border px-1.5 py-0.5 bg-transparent" title="Estimated minutes" />
+            <select [ngModel]="t.priority" (ngModelChange)="updatePriority(t, $event)" class="rounded border px-1.5 py-0.5 bg-transparent">
+              <option value="high">High</option><option value="medium">Med</option><option value="low">Low</option>
+            </select>
+          </div>
+        </div>
+      }
+      @if (quadrantDoNow().length === 0) { <p class="text-slate-400">Clear.</p> }
+    </section>
+
+    <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-2.5">
+      <h3 class="font-semibold text-sm text-indigo-600 dark:text-indigo-400">Important &amp; Schedule Later (High Priority)</h3>
+      @for (t of quadrantSchedule(); track t.id) {
+        <div class="flex items-center justify-between gap-2 rounded-lg border border-slate-100 dark:border-slate-800 px-3 py-2">
+          <span class="font-medium truncate">{{ t.title }}</span>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <input type="number" [ngModel]="t.estimatedMinutes ?? 30" (change)="updateEstimate(t, +$any($event.target).value)" class="w-14 rounded border px-1.5 py-0.5 bg-transparent" />
+            <select [ngModel]="t.priority" (ngModelChange)="updatePriority(t, $event)" class="rounded border px-1.5 py-0.5 bg-transparent">
+              <option value="high">High</option><option value="medium">Med</option><option value="low">Low</option>
+            </select>
+          </div>
+        </div>
+      }
+      @if (quadrantSchedule().length === 0) { <p class="text-slate-400">Clear.</p> }
+    </section>
+
+    <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-2.5">
+      <h3 class="font-semibold text-sm text-amber-600 dark:text-amber-400">Due Today — Batch Compatible Tasks</h3>
+      @for (t of quadrantBatch(); track t.id) {
+        <div class="flex items-center justify-between gap-2 rounded-lg border border-slate-100 dark:border-slate-800 px-3 py-2">
+          <span class="font-medium truncate">{{ t.title }}</span>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <input type="number" [ngModel]="t.estimatedMinutes ?? 30" (change)="updateEstimate(t, +$any($event.target).value)" class="w-14 rounded border px-1.5 py-0.5 bg-transparent" />
+            <select [ngModel]="t.priority" (ngModelChange)="updatePriority(t, $event)" class="rounded border px-1.5 py-0.5 bg-transparent">
+              <option value="high">High</option><option value="medium">Med</option><option value="low">Low</option>
+            </select>
+          </div>
+        </div>
+      }
+      @if (quadrantBatch().length === 0) { <p class="text-slate-400">Clear.</p> }
+    </section>
+
+    <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-2.5">
+      <h3 class="font-semibold text-sm text-slate-600 dark:text-slate-300">Flexible Backlog</h3>
+      @for (t of quadrantBacklog().slice(0, 12); track t.id) {
+        <div class="flex items-center justify-between gap-2 rounded-lg border border-slate-100 dark:border-slate-800 px-3 py-2">
+          <span class="font-medium truncate">{{ t.title }}</span>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <input type="number" [ngModel]="t.estimatedMinutes ?? 30" (change)="updateEstimate(t, +$any($event.target).value)" class="w-14 rounded border px-1.5 py-0.5 bg-transparent" />
+            <select [ngModel]="t.priority" (ngModelChange)="updatePriority(t, $event)" class="rounded border px-1.5 py-0.5 bg-transparent">
+              <option value="high">High</option><option value="medium">Med</option><option value="low">Low</option>
+            </select>
+          </div>
+        </div>
+      }
+      @if (quadrantBacklog().length === 0) { <p class="text-slate-400">Clear.</p> }
+    </section>
+  </div>
+</div>

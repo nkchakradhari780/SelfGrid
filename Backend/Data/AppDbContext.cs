@@ -3,6 +3,7 @@ using Backend.Modules.Administration.Domain;
 using Backend.Modules.AiAgent.Domain;
 using Backend.Modules.Analytics.Domain;
 using Backend.Modules.Calendar.Domain;
+using Backend.Modules.Discipline.Domain;
 using Backend.Modules.Finance.Domain;
 using Backend.Modules.Focus.Domain;
 using Backend.Modules.Gamification.Domain;
@@ -42,6 +43,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Plan> Plans => Set<Plan>();
     public DbSet<PlanVersion> PlanVersions => Set<PlanVersion>();
     public DbSet<ScheduleBlock> ScheduleBlocks => Set<ScheduleBlock>();
+    public DbSet<ScheduleTemplate> ScheduleTemplates => Set<ScheduleTemplate>();
+    public DbSet<TemplateRule> TemplateRules => Set<TemplateRule>();
+    public DbSet<ScheduleOverride> ScheduleOverrides => Set<ScheduleOverride>();
+    public DbSet<BlockActualLink> BlockActualLinks => Set<BlockActualLink>();
+    public DbSet<DailyPriorityLink> DailyPriorityLinks => Set<DailyPriorityLink>();
     public DbSet<TargetVersion> TargetVersions => Set<TargetVersion>();
     public DbSet<TaskItem> Tasks => Set<TaskItem>();
     public DbSet<TaskChecklistItem> TaskChecklistItems => Set<TaskChecklistItem>();
@@ -62,6 +68,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     // Phase 4: Gamification, Learning, Finance
     public DbSet<XpEntry> XpEntries => Set<XpEntry>();
+    public DbSet<XpImpactPolicyVersion> XpImpactPolicyVersions => Set<XpImpactPolicyVersion>();
+    public DbSet<DailyImpactReconciliation> DailyImpactReconciliations => Set<DailyImpactReconciliation>();
+
+    // Discipline & Avoidance Impact Extension (AIP-01..22)
+    public DbSet<AvoidanceRule> AvoidanceRules => Set<AvoidanceRule>();
+    public DbSet<AvoidanceOccurrence> AvoidanceOccurrences => Set<AvoidanceOccurrence>();
+    public DbSet<DisruptionIncident> DisruptionIncidents => Set<DisruptionIncident>();
+    public DbSet<ImpactLink> ImpactLinks => Set<ImpactLink>();
+    public DbSet<BreachAssessment> BreachAssessments => Set<BreachAssessment>();
     public DbSet<Skill> Skills => Set<Skill>();
     public DbSet<LearningSession> LearningSessions => Set<LearningSession>();
     public DbSet<FinanceAccount> FinanceAccounts => Set<FinanceAccount>();
@@ -70,6 +85,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     // Phase 5: Focus, Professional Development, Learning & Projects Lifecycle
     public DbSet<FocusSession> FocusSessions => Set<FocusSession>();
+    public DbSet<FocusSegment> FocusSegments => Set<FocusSegment>();
+    public DbSet<TimeCategory> TimeCategories => Set<TimeCategory>();
+    public DbSet<TimeBudgetVersion> TimeBudgetVersions => Set<TimeBudgetVersion>();
+    public DbSet<TimeLog> TimeLogs => Set<TimeLog>();
+    public DbSet<DistractionLog> DistractionLogs => Set<DistractionLog>();
+    public DbSet<ScreenTimeLog> ScreenTimeLogs => Set<ScreenTimeLog>();
     public DbSet<PracticeSession> PracticeSessions => Set<PracticeSession>();
     public DbSet<LearningTopic> LearningTopics => Set<LearningTopic>();
     public DbSet<LearningAssessment> LearningAssessments => Set<LearningAssessment>();
@@ -189,9 +210,54 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         });
 
         modelBuilder.Entity<Mission>(e => { e.ToTable("missions", "planning"); e.HasKey(x => x.Id); e.HasIndex(x => x.OwnerId); });
-        modelBuilder.Entity<Plan>(e => { e.ToTable("plans", "planning"); e.HasKey(x => x.Id); e.HasIndex(x => x.OwnerId); });
+        modelBuilder.Entity<Plan>(e =>
+        {
+            e.ToTable("plans", "planning");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.OwnerId, x.Status, x.StartDate });
+            e.Property(x => x.Version).IsConcurrencyToken();
+        });
         modelBuilder.Entity<PlanVersion>(e => { e.ToTable("plan_versions", "planning"); e.HasKey(x => x.Id); e.HasIndex(x => new { x.PlanId, x.VersionNumber }).IsUnique(); });
-        modelBuilder.Entity<ScheduleBlock>(e => { e.ToTable("schedule_blocks", "planning"); e.HasKey(x => x.Id); e.HasIndex(x => new { x.OwnerId, x.Date }); });
+        modelBuilder.Entity<ScheduleBlock>(e =>
+        {
+            e.ToTable("schedule_blocks", "planning");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.OwnerId, x.Date, x.IsDraft });
+            e.HasIndex(x => new { x.OwnerId, x.LogicalBlockId });
+            e.Property(x => x.Version).IsConcurrencyToken();
+        });
+        modelBuilder.Entity<ScheduleTemplate>(e =>
+        {
+            e.ToTable("schedule_templates", "planning");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.OwnerId, x.Status });
+            e.Property(x => x.Version).IsConcurrencyToken();
+        });
+        modelBuilder.Entity<TemplateRule>(e =>
+        {
+            e.ToTable("template_rules", "planning");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.OwnerId, x.TemplateId });
+            e.Property(x => x.Version).IsConcurrencyToken();
+        });
+        modelBuilder.Entity<ScheduleOverride>(e =>
+        {
+            e.ToTable("schedule_overrides", "planning");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.OwnerId, x.TemplateRuleId, x.OccurrenceDate }).IsUnique();
+        });
+        modelBuilder.Entity<BlockActualLink>(e =>
+        {
+            e.ToTable("block_actual_links", "planning");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.OwnerId, x.ScheduleBlockId, x.SourceType, x.SourceId }).IsUnique();
+        });
+        modelBuilder.Entity<DailyPriorityLink>(e =>
+        {
+            e.ToTable("daily_priority_links", "planning");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.OwnerId, x.Date, x.Rank });
+        });
         modelBuilder.Entity<TargetVersion>(e => { e.ToTable("target_versions", "planning"); e.HasKey(x => x.Id); e.HasIndex(x => new { x.OwnerId, x.LifeArea, x.EffectiveFrom }); });
 
         modelBuilder.Entity<TaskItem>(e =>
@@ -248,14 +314,120 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.Entity<AiProposal>(e => { e.ToTable("ai_proposals", "ai_agent"); e.HasKey(x => x.Id); e.HasIndex(x => new { x.OwnerId, x.Status }); });
         modelBuilder.Entity<AiToolExecution>(e => { e.ToTable("ai_tool_executions", "ai_agent"); e.HasKey(x => x.Id); e.HasIndex(x => new { x.OwnerId, x.IdempotencyKey }).IsUnique(); });
 
-        modelBuilder.Entity<XpEntry>(e => { e.ToTable("xp_entries", "gamification"); e.HasKey(x => x.Id); e.HasIndex(x => new { x.OwnerId, x.RewardKey }).IsUnique(); });
+        modelBuilder.Entity<XpEntry>(e =>
+        {
+            e.ToTable("xp_entries", "gamification");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.OwnerId, x.RewardKey }).IsUnique();
+            e.HasIndex(x => new { x.OwnerId, x.AttributedLocalDate, x.EntryType });
+        });
+        modelBuilder.Entity<XpImpactPolicyVersion>(e =>
+        {
+            e.ToTable("xp_impact_policy_versions", "gamification");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.OwnerId, x.PolicyVersion }).IsUnique();
+            e.HasIndex(x => new { x.OwnerId, x.EffectiveFrom });
+            e.Property(x => x.Version).IsConcurrencyToken();
+        });
+        modelBuilder.Entity<DailyImpactReconciliation>(e =>
+        {
+            e.ToTable("daily_impact_reconciliations", "gamification");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.OwnerId, x.LocalDate }).IsUnique();
+            e.Property(x => x.Version).IsConcurrencyToken();
+        });
+        modelBuilder.Entity<AvoidanceRule>(e =>
+        {
+            e.ToTable("avoidance_rules", "discipline");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.OwnerId, x.Status });
+            e.Property(x => x.Version).IsConcurrencyToken();
+        });
+        modelBuilder.Entity<AvoidanceOccurrence>(e =>
+        {
+            e.ToTable("avoidance_occurrences", "discipline");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.OwnerId, x.OccurrenceKey }).IsUnique();
+            e.HasIndex(x => new { x.OwnerId, x.LocalDate });
+            e.Property(x => x.Version).IsConcurrencyToken();
+        });
+        modelBuilder.Entity<DisruptionIncident>(e =>
+        {
+            e.ToTable("disruption_incidents", "discipline");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.OwnerId, x.LocalDate, x.Classification });
+            e.Property(x => x.Version).IsConcurrencyToken();
+        });
+        modelBuilder.Entity<ImpactLink>(e =>
+        {
+            e.ToTable("impact_links", "discipline");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.OwnerId, x.IncidentId });
+            e.HasIndex(x => new { x.OwnerId, x.TargetType, x.TargetId });
+        });
+        modelBuilder.Entity<BreachAssessment>(e =>
+        {
+            e.ToTable("breach_assessments", "discipline");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.OwnerId, x.LocalDate, x.ChargeGroupKey });
+            e.Property(x => x.Version).IsConcurrencyToken();
+        });
         modelBuilder.Entity<Skill>(e => { e.ToTable("skills", "learning"); e.HasKey(x => x.Id); e.HasIndex(x => x.OwnerId); });
         modelBuilder.Entity<LearningSession>(e => { e.ToTable("learning_sessions", "learning"); e.HasKey(x => x.Id); e.HasIndex(x => new { x.OwnerId, x.SkillId }); });
         modelBuilder.Entity<FinanceAccount>(e => { e.ToTable("accounts", "finance"); e.HasKey(x => x.Id); e.HasIndex(x => x.OwnerId); });
         modelBuilder.Entity<FinanceTransaction>(e => { e.ToTable("transactions", "finance"); e.HasKey(x => x.Id); e.HasIndex(x => new { x.OwnerId, x.LocalDate }); });
         modelBuilder.Entity<FinanceBudget>(e => { e.ToTable("budgets", "finance"); e.HasKey(x => x.Id); e.HasIndex(x => new { x.OwnerId, x.Category, x.Year, x.Month }).IsUnique(); });
 
-        modelBuilder.Entity<FocusSession>(e => { e.ToTable("focus_sessions", "focus"); e.HasKey(x => x.Id); e.HasIndex(x => new { x.OwnerId, x.StartedAtUtc }); });
+        modelBuilder.Entity<FocusSession>(e =>
+        {
+            e.ToTable("focus_sessions", "focus");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.OwnerId, x.StartedAtUtc });
+            e.Property(x => x.Version).IsConcurrencyToken();
+        });
+        modelBuilder.Entity<FocusSegment>(e =>
+        {
+            e.ToTable("focus_segments", "focus");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.OwnerId, x.FocusSessionId, x.StartUtc });
+        });
+        modelBuilder.Entity<TimeCategory>(e =>
+        {
+            e.ToTable("time_categories", "focus");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.OwnerId, x.Slug }).IsUnique();
+            e.Property(x => x.Version).IsConcurrencyToken();
+        });
+        modelBuilder.Entity<TimeBudgetVersion>(e =>
+        {
+            e.ToTable("time_budget_versions", "focus");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.OwnerId, x.PeriodType, x.EffectiveFrom });
+            e.Property(x => x.Version).IsConcurrencyToken();
+        });
+        modelBuilder.Entity<TimeLog>(e =>
+        {
+            e.ToTable("time_logs", "focus");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.OwnerId, x.LocalDate });
+            e.HasIndex(x => new { x.OwnerId, x.StartUtc, x.EndUtc });
+            e.HasIndex(x => new { x.OwnerId, x.ClientId })
+                .IsUnique()
+                .HasFilter("\"ClientId\" IS NOT NULL");
+            e.Property(x => x.Version).IsConcurrencyToken();
+        });
+        modelBuilder.Entity<DistractionLog>(e =>
+        {
+            e.ToTable("distraction_logs", "focus");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.OwnerId, x.LocalDate });
+        });
+        modelBuilder.Entity<ScreenTimeLog>(e =>
+        {
+            e.ToTable("screen_time_logs", "focus");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.OwnerId, x.LocalDate });
+        });
         modelBuilder.Entity<PracticeSession>(e => { e.ToTable("practice_sessions", "professional_development"); e.HasKey(x => x.Id); e.HasIndex(x => new { x.OwnerId, x.OccurredAtUtc }); });
         modelBuilder.Entity<LearningTopic>(e => { e.ToTable("learning_topics", "learning"); e.HasKey(x => x.Id); e.HasIndex(x => new { x.OwnerId, x.SkillId }); });
         modelBuilder.Entity<LearningAssessment>(e => { e.ToTable("learning_assessments", "learning"); e.HasKey(x => x.Id); e.HasIndex(x => new { x.OwnerId, x.SkillId }); });

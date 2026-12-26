@@ -59,7 +59,7 @@ public sealed class PlanningService(AppDbContext db) : IPlanningService
 
     public async Task<IReadOnlyList<ScheduleBlock>> ListBlocksAsync(Guid ownerId, DateOnly date, CancellationToken ct) =>
         await db.ScheduleBlocks
-            .Where(b => b.OwnerId == ownerId && b.Date == date)
+            .Where(b => b.OwnerId == ownerId && !b.IsDraft && b.Status != "Cancelled" && b.Status != "Rescheduled" && b.Date == date)
             .OrderBy(b => b.StartTime)
             .ToListAsync(ct);
 
@@ -78,7 +78,7 @@ public sealed class PlanningService(AppDbContext db) : IPlanningService
         int protectedWork = work + commute;
 
         var blocks = await db.ScheduleBlocks
-            .Where(b => b.OwnerId == ownerId && b.Date == date)
+            .Where(b => b.OwnerId == ownerId && !b.IsDraft && b.Status != "Cancelled" && b.Status != "Rescheduled" && b.Date == date)
             .Select(b => new { b.StartTime, b.EndTime })
             .ToListAsync(ct);
 
@@ -124,7 +124,7 @@ public sealed class PlanningService(AppDbContext db) : IPlanningService
                    ?? throw new KeyNotFoundException("Plan not found.");
 
         var conflict = await db.ScheduleBlocks.AnyAsync(
-            b => b.OwnerId == ownerId && b.Date == request.Date && b.StartTime < request.EndTime && b.EndTime > request.StartTime,
+            b => b.OwnerId == ownerId && !b.IsDraft && b.Status != "Cancelled" && b.Status != "Rescheduled" && b.Date == request.Date && b.StartTime < request.EndTime && b.EndTime > request.StartTime,
             ct);
         if (conflict)
             throw new DomainException("Schedule block conflicts with an existing block.", StatusCodes.Status409Conflict, "Schedule conflict");
@@ -138,7 +138,8 @@ public sealed class PlanningService(AppDbContext db) : IPlanningService
             LifeArea = request.LifeArea.Trim(),
             Date = request.Date,
             StartTime = request.StartTime,
-            EndTime = request.EndTime
+            EndTime = request.EndTime,
+            PlannedDurationMinutes = Math.Max(1, (int)(request.EndTime.ToTimeSpan() - request.StartTime.ToTimeSpan()).TotalMinutes)
         };
         db.ScheduleBlocks.Add(block);
         await db.SaveChangesAsync(ct);

@@ -1,0 +1,78 @@
+<div class="max-w-6xl mx-auto space-y-5">
+  <app-discipline-nav />
+
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight">Avoidance &amp; Impact Analytics</h1>
+      @if (analytics(); as a) {
+        <p class="text-xs text-slate-500 mt-0.5">{{ a.from }} → {{ a.to }} · Coverage-aware adherence and union-deduped impact minutes</p>
+      }
+    </div>
+    <select [(ngModel)]="period" (ngModelChange)="load()" class="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs bg-white dark:bg-slate-900">
+      <option value="daily">Daily</option>
+      <option value="weekly">Weekly</option>
+      <option value="monthly">Monthly</option>
+      <option value="quarterly">Quarterly</option>
+      <option value="yearly">Yearly</option>
+    </select>
+  </div>
+
+  @if (error()) {
+    <div class="rounded-xl border border-rose-200 bg-rose-50 dark:bg-rose-950/40 p-3 text-xs text-rose-700" role="alert">{{ error() }}</div>
+  }
+
+  @if (analytics(); as a) {
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+      <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+        <p class="text-slate-500">Observed Adherence</p>
+        <p class="text-xl font-bold mt-1">{{ a.observedAdherencePercent !== null && a.observedAdherencePercent !== undefined ? a.observedAdherencePercent + '%' : 'N/A' }}</p>
+        <p class="text-[11px] text-slate-400 mt-0.5">Coverage {{ a.coveragePercent }}% ({{ a.observedOccurrences }}/{{ a.eligibleElapsedOccurrences }})</p>
+      </div>
+      <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+        <p class="text-slate-500">Disruptions</p>
+        <p class="text-xl font-bold mt-1">{{ a.avoidableIncidentCount }} Avoidable</p>
+        <p class="text-[11px] text-slate-400 mt-0.5">{{ a.neutralIncidentCount }} neutral · {{ a.uncertainIncidentCount }} uncertain</p>
+      </div>
+      <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+        <p class="text-slate-500">Confirmed Impact Time</p>
+        <p class="text-xl font-bold mt-1">{{ a.confirmedImpactedMinutes }}m</p>
+        <p class="text-[11px] text-slate-400 mt-0.5">Est. {{ a.reportedEstimatedImpactMinutes }}m · {{ a.distinctAffectedCommitmentsCount }} targets</p>
+      </div>
+      <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+        <p class="text-slate-500">Period Net XP</p>
+        <p class="text-xl font-bold mt-1 text-emerald-600">{{ a.netXp }} XP</p>
+        <p class="text-[11px] text-slate-400 mt-0.5">Gross +{{ a.grossEarnedXp }} · Applied -{{ a.appliedDeductionXp }}</p>
+      </div>
+    </div>
+
+    @if (a.byRule.length > 0) {
+      <section class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3 text-xs">
+        <h2 class="text-sm font-semibold">Impact by Rule</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left">
+            <thead class="text-slate-400 border-b border-slate-100 dark:border-slate-800">
+              <tr>
+                <th class="py-2 font-medium">Rule</th>
+                <th class="py-2 font-medium">Confirmed Breaches</th>
+                <th class="py-2 font-medium">Raw Candidate XP</th>
+                <th class="py-2 font-medium">Applied Deduction</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+              @for (row of a.byRule; track row.ruleId) {
+                <tr>
+                  <td class="py-2 font-medium">{{ row.title }}</td>
+                  <td class="py-2">{{ row.breachCount }}</td>
+                  <td class="py-2">-{{ row.rawCandidateXp }} XP</td>
+                  <td class="py-2 text-amber-600 font-semibold">-{{ row.appliedXp }} XP</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+  }
+
+  <app-contribution-heatmap />
+</div>

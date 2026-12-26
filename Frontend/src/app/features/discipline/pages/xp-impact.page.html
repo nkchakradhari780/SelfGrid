@@ -1,0 +1,118 @@
+<div class="max-w-6xl mx-auto space-y-5">
+  <app-discipline-nav />
+
+  <div>
+    <h1 class="text-2xl font-bold tracking-tight">XP Impact Policy &amp; Signed Ledger</h1>
+    <p class="text-xs text-slate-500 mt-0.5">
+      Optional prospective negative-XP cap policy bounded against same-day positive earnings. Append-only ledger never mutates past entries.
+    </p>
+  </div>
+
+  @if (error()) {
+    <div class="rounded-xl border border-rose-200 bg-rose-50 dark:bg-rose-950/40 p-3 text-xs text-rose-700" role="alert">{{ error() }}</div>
+  }
+  @if (notice()) {
+    <div class="rounded-xl border border-emerald-200 bg-emerald-50 dark:bg-emerald-950/40 p-3 text-xs text-emerald-700">{{ notice() }}</div>
+  }
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start text-xs">
+    <!-- Opt-in Policy Form -->
+    <section class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
+      <h2 class="text-sm font-semibold">Impact Scoring Policy</h2>
+      <form (ngSubmit)="savePolicy()" class="space-y-3">
+        <label class="flex items-center gap-2 font-medium">
+          <input type="checkbox" [(ngModel)]="isEnabled" name="isEnabled" />
+          Enable opt-in XP deductions on confirmed avoidable breaches
+        </label>
+        <div class="grid grid-cols-2 gap-2">
+          <label class="space-y-1">
+            <span class="text-slate-500 block">Max Daily Deduction (XP)</span>
+            <input type="number" [(ngModel)]="maxDailyDeductionXp" name="maxDailyDeductionXp" min="0" max="200" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent" />
+          </label>
+          <label class="space-y-1">
+            <span class="text-slate-500 block">Max Same-Day Fraction (%)</span>
+            <input type="number" [(ngModel)]="maxDailyFractionPercent" name="maxDailyFractionPercent" min="0" max="100" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent" />
+          </label>
+          <label class="space-y-1">
+            <span class="text-slate-500 block">Max Group Charge (XP)</span>
+            <input type="number" [(ngModel)]="maxGroupDeductionXp" name="maxGroupDeductionXp" min="0" max="100" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent" />
+          </label>
+          <label class="space-y-1">
+            <span class="text-slate-500 block">Effective From</span>
+            <input type="date" [(ngModel)]="effectiveFrom" name="effectiveFrom" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent" />
+          </label>
+        </div>
+        <button type="submit" class="w-full rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-4 py-2 font-semibold">
+          Save Policy Version
+        </button>
+      </form>
+
+      @if (history().length > 0) {
+        <div class="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1">
+          <p class="font-semibold text-slate-500">Policy Versions</p>
+          @for (h of history(); track h.id) {
+            <p class="text-[11px] text-slate-500">
+              v{{ h.policyVersion }} · {{ h.isEnabled ? 'Enabled' : 'Disabled' }} · from {{ h.effectiveFrom }} (cap {{ h.maxDailyDeductionXp }} / {{ h.maxDailyFractionPercent }}%)
+            </p>
+          }
+        </div>
+      }
+    </section>
+
+    <!-- Signed Append-Only XP Ledger -->
+    <section class="lg:col-span-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-semibold">Signed XP Ledger</h2>
+          @if (ledger(); as l) {
+            <p class="text-slate-500 mt-0.5">
+              Gross Earned: <strong class="text-emerald-600">+{{ l.totalGrossXp }}</strong> ·
+              Impact Deductions: <strong class="text-amber-600">-{{ l.totalImpactDeductionXp }}</strong> ·
+              Net Lifetime: <strong>{{ l.totalNetXp }} XP</strong>
+            </p>
+          }
+        </div>
+        <select [(ngModel)]="entryTypeFilter" (ngModelChange)="loadLedger()" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent">
+          <option value="">All Entry Types</option>
+          <option value="Earned">Earned</option>
+          <option value="EarnedReversal">Earned Reversal</option>
+          <option value="ImpactDeduction">Impact Deduction</option>
+          <option value="ImpactAdjustment">Impact Adjustment</option>
+        </select>
+      </div>
+
+      @if (ledger(); as l) {
+        @if (l.entries.length === 0) {
+          <p class="text-slate-400 py-6 text-center">No XP entries matching this filter.</p>
+        } @else {
+          <div class="overflow-x-auto max-h-[480px] overflow-y-auto">
+            <table class="w-full text-left">
+              <thead class="text-slate-400 border-b border-slate-100 dark:border-slate-800">
+                <tr>
+                  <th class="py-2 font-medium">Local Date</th>
+                  <th class="py-2 font-medium">Type</th>
+                  <th class="py-2 font-medium">Module / Reason</th>
+                  <th class="py-2 font-medium text-right">Signed XP</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                @for (e of l.entries; track e.id) {
+                  <tr>
+                    <td class="py-2 font-mono text-slate-500">{{ e.attributedLocalDate }}</td>
+                    <td class="py-2">
+                      <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">{{ e.entryType }}</span>
+                    </td>
+                    <td class="py-2">{{ e.reason }}</td>
+                    <td class="py-2 text-right font-mono font-semibold" [class.text-emerald-600]="e.amount > 0" [class.text-amber-600]="e.amount < 0">
+                      {{ e.amount > 0 ? '+' + e.amount : e.amount }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      }
+    </section>
+  </div>
+</div>

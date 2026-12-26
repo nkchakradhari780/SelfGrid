@@ -1,0 +1,126 @@
+<div class="max-w-6xl mx-auto space-y-5">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight">Time Log History</h1>
+      <p class="text-sm text-slate-500 mt-0.5">Add, correct, filter, and export timestamped intervals and duration-only time reports.</p>
+    </div>
+    <button type="button" (click)="exportCsv()" [disabled]="logs().length === 0" class="rounded-lg border border-slate-300 dark:border-slate-700 px-3.5 py-1.5 text-xs font-medium disabled:opacity-40">
+      Export CSV
+    </button>
+  </div>
+
+  <app-tm-nav />
+
+  @if (error()) {
+    <div class="rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/30 px-4 py-2.5 text-sm text-rose-700 dark:text-rose-300">{{ error() }}</div>
+  }
+  @if (statusMsg()) {
+    <div class="rounded-xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50 dark:bg-emerald-950/30 px-4 py-2.5 text-sm text-emerald-700 dark:text-emerald-300">{{ statusMsg() }}</div>
+  }
+
+  <form (ngSubmit)="create()" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs space-y-3 text-xs">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h2 class="text-sm font-semibold">Manual Time Entry</h2>
+      <div class="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 p-0.5">
+        <button type="button" (click)="precisionMode = 'Interval'" [class.bg-slate-900]="precisionMode === 'Interval'" [class.text-white]="precisionMode === 'Interval'" class="rounded px-3 py-1 font-medium">Interval</button>
+        <button type="button" (click)="precisionMode = 'DurationOnly'" [class.bg-slate-900]="precisionMode === 'DurationOnly'" [class.text-white]="precisionMode === 'DurationOnly'" class="rounded px-3 py-1 font-medium">Duration Only</button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+      <input [(ngModel)]="title" name="title" placeholder="Activity description..." required class="sm:col-span-2 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm bg-transparent" />
+      <select [(ngModel)]="categoryId" name="categoryId" class="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 bg-transparent">
+        @for (c of categories(); track c.id) { <option [value]="c.id">{{ c.name }}</option> }
+      </select>
+      <input type="date" [(ngModel)]="localDate" name="localDate" class="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 bg-transparent" />
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-5 gap-2">
+      @if (precisionMode === 'Interval') {
+        <div class="flex items-center gap-1">
+          <input type="time" [(ngModel)]="startTime" name="startTime" class="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 px-2 py-1.5 bg-transparent" />
+          <span>–</span>
+          <input type="time" [(ngModel)]="endTime" name="endTime" class="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 px-2 py-1.5 bg-transparent" />
+        </div>
+      } @else {
+        <input type="number" [(ngModel)]="durationMinutes" name="durationMinutes" min="1" max="1440" placeholder="Minutes" class="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 bg-transparent" />
+      }
+      <select [(ngModel)]="taskId" name="taskId" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent">
+        <option value="">Link Task (opt)</option>
+        @for (t of tasks(); track t.id) { <option [value]="t.id">{{ t.title }}</option> }
+      </select>
+      <select [(ngModel)]="projectId" name="projectId" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent">
+        <option value="">Link Project (opt)</option>
+        @for (p of projects(); track p.id) { <option [value]="p.id">{{ p.name }}</option> }
+      </select>
+      <select [(ngModel)]="skillId" name="skillId" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent">
+        <option value="">Link Skill (opt)</option>
+        @for (s of skills(); track s.id) { <option [value]="s.id">{{ s.name }}</option> }
+      </select>
+      <button type="submit" class="rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-4 py-1.5 font-medium">Add Time Log</button>
+    </div>
+  </form>
+
+  <form (ngSubmit)="load()" class="flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 text-xs">
+    <div><label class="block text-slate-500 mb-1">From</label><input type="date" [(ngModel)]="filterFrom" name="filterFrom" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent" /></div>
+    <div><label class="block text-slate-500 mb-1">To</label><input type="date" [(ngModel)]="filterTo" name="filterTo" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent" /></div>
+    <div>
+      <label class="block text-slate-500 mb-1">Category</label>
+      <select [(ngModel)]="filterCategoryId" name="filterCategoryId" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent">
+        <option value="">All categories</option>
+        @for (c of categories(); track c.id) { <option [value]="c.id">{{ c.name }}</option> }
+      </select>
+    </div>
+    <div>
+      <label class="block text-slate-500 mb-1">Mode</label>
+      <select [(ngModel)]="filterPrecision" name="filterPrecision" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent">
+        <option value="">All</option>
+        <option value="Interval">Interval</option>
+        <option value="DurationOnly">DurationOnly (Untimed)</option>
+      </select>
+    </div>
+    <button type="submit" class="rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-4 py-1.5 font-medium">Filter</button>
+  </form>
+
+  @if (logs().length === 0) {
+    <div class="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center text-sm text-slate-500">No time logs recorded yet.</div>
+  } @else {
+    <ul class="space-y-2">
+      @for (l of logs(); track l.id) {
+        <li class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 text-xs shadow-xs">
+          @if (editingId() === l.id) {
+            <div class="flex flex-wrap gap-2">
+              <input [(ngModel)]="editTitle" [name]="'et_' + l.id" class="flex-1 rounded border px-2 py-1 bg-transparent" />
+              <select [(ngModel)]="editCategoryId" [name]="'ec_' + l.id" class="rounded border px-2 py-1 bg-transparent">
+                @for (c of categories(); track c.id) { <option [value]="c.id">{{ c.name }}</option> }
+              </select>
+              @if (l.precisionMode === 'DurationOnly') {
+                <input type="number" [(ngModel)]="editDurationMinutes" [name]="'ed_' + l.id" min="1" class="w-20 rounded border px-2 py-1 bg-transparent" />
+              }
+              <button type="button" (click)="saveEdit(l)" class="rounded bg-emerald-600 text-white px-3 py-1 font-medium">Save</button>
+              <button type="button" (click)="editingId.set(null)" class="text-slate-500">Cancel</button>
+            </div>
+          } @else {
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-semibold">{{ l.title }}</span>
+                  <span class="rounded bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10px]">{{ l.precisionMode === 'Interval' ? 'Interval' : 'Untimed' }}</span>
+                  @if (!l.isOverlapResolved) {
+                    <span class="rounded bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 px-2 py-0.5 text-[10px]">Overlap</span>
+                  }
+                </div>
+                <p class="text-slate-400 mt-0.5">{{ l.localDate }} · {{ categoryName(l.primaryCategoryId) }} · {{ l.source }}</p>
+              </div>
+              <div class="flex items-center gap-3">
+                <span class="text-sm font-bold">{{ tm.formatDuration(Math.round(l.durationSeconds / 60)) }}</span>
+                <button type="button" (click)="startEdit(l)" class="text-indigo-600 dark:text-indigo-400 hover:underline">Edit</button>
+                <button type="button" (click)="remove(l)" class="text-rose-600 dark:text-rose-400 hover:underline">Delete</button>
+              </div>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  }
+</div>

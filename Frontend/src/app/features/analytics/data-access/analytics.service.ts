@@ -9,6 +9,8 @@ export interface ContributionDayDto {
   count: number;
   level: number;
   state: 'observed' | 'missing' | 'future' | 'rest';
+  durationMinutes: number;
+  summary?: string | null;
 }
 
 export interface ContributionGraphResponse {
@@ -17,6 +19,9 @@ export interface ContributionGraphResponse {
   unit: string;
   ruleVersion: string;
   generatedAt: string;
+  selectedYear: number;
+  accountCreatedYear: number;
+  availableYears: number[];
   totals: number;
   activeDays: number;
   currentStreak: number;
@@ -102,12 +107,14 @@ export class AnalyticsService {
   getContributions(
     dimensionType = 'overall',
     dimensionId?: string,
-    metric = 'count'
+    metric = 'count',
+    year?: number
   ): Observable<ContributionGraphResponse> {
     let params = new HttpParams()
       .set('dimensionType', dimensionType)
       .set('metric', metric);
     if (dimensionId) params = params.set('dimensionId', dimensionId);
+    if (year) params = params.set('year', String(year));
 
     return this.http.get<ContributionGraphResponse>(`${API_BASE_URL}/analytics/contributions`, {
       params,

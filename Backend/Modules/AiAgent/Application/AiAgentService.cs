@@ -6,7 +6,12 @@ using Backend.BuildingBlocks.Exceptions;
 using Backend.BuildingBlocks.Outbox;
 using Backend.Data;
 using Backend.Modules.AiAgent.Domain;
+using Backend.Modules.Analytics.Application;
+using Backend.Modules.Discipline.Application;
+using Backend.Modules.Focus.Application;
+using Backend.Modules.Gamification.Application;
 using Backend.Modules.Planning.Application;
+using Backend.Modules.Reviews.Application;
 using Backend.Modules.Tasks.Application;
 using Microsoft.EntityFrameworkCore;
 
@@ -31,8 +36,21 @@ public sealed class AiAgentService(
     AppDbContext db,
     IAiProvider aiProvider,
     IPlanningService planningService,
-    ITaskService taskService) : IAiAgentService
+    ISchedulingService schedulingService,
+    IDisciplineService disciplineService,
+    IGamificationService gamificationService,
+    ITaskService taskService,
+    ITimeManagementService timeManagementService,
+    ITimeAnalyticsService timeAnalyticsService,
+    IReviewService reviewService) : IAiAgentService
 {
+    private sealed record ExperimentPayload(
+        string LifeArea,
+        string ProblemSummary,
+        string? BaselineMetric,
+        string? TargetMetric,
+        DateOnly? DueDate);
+
     public async Task<IReadOnlyList<AiConversation>> ListConversationsAsync(Guid ownerId, CancellationToken ct) =>
         await db.AiConversations
             .Where(c => c.OwnerId == ownerId && !c.IsArchived)
@@ -86,10 +104,15 @@ public sealed class AiAgentService(
         var openTasksCount = await db.Tasks.CountAsync(t => t.OwnerId == ownerId && t.Status != "completed" && t.Status != "archived", ct);
         var recentContrib = await db.ActivityProjections.CountAsync(
             a => a.OwnerId == ownerId && a.LocalDate >= DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-7)), ct);
-        var contextSummary = $"ActiveGoals={activeGoalsCount};OpenTasks={openTasksCount};7dActivities={recentContrib}";
+
+        var timeCtx = await BuildTimeContextAsync(ownerId, ct);
+        var siCtx = await BuildScheduleImpactContextAsync(ownerId, timeCtx?.Today, ct);
+        var contextSummary = timeCtx is null
+            ? $"ActiveGoals={activeGoalsCount};OpenTasks={openTasksCount};7dActivities={recentContrib}"
+            : $"ActiveGoals={activeGoalsCount};OpenTasks={openTasksCount};7dActivities={recentContrib};AccountedToday={timeCtx.AccountedMinutes}m;UnknownToday={timeCtx.UnknownMinutes}m;FlexibleCap={timeCtx.NetFlexibleCapacityMinutes}m";
 
         var completion = await aiProvider.GenerateAsync(
-            new AiCompletionRequest(ownerId, userMessage.Content, conversation.ModelId, contextSummary), ct);
+            new AiCompletionRequest(ownerId, userMessage.Content, conversation.ModelId, contextSummary, timeCtx, siCtx), ct);
 
         var assistantMessage = new AiMessage
         {
@@ -157,21 +180,7 @@ public sealed class AiAgentService(
         proposal.Status = "approved";
         proposal.ApprovedAtUtc = now;
 
-        string resultJson = "{}";
-        if (proposal.ProposalType == "GeneratePlan")
-        {
-            var planReq = JsonSerializer.Deserialize<CreatePlanRequest>(proposal.PayloadJson)
-                          ?? throw new DomainException("Invalid plan proposal payload.");
-            var createdPlan = await planningService.CreatePlanAsync(ownerId, planReq, ct);
-            resultJson = JsonSerializer.Serialize(new { PlanId = createdPlan.Id, createdPlan.Title });
-        }
-        else if (proposal.ProposalType == "CreateTask")
-        {
-            var taskReq = JsonSerializer.Deserialize<CreateTaskRequest>(proposal.PayloadJson)
-                          ?? throw new DomainException("Invalid task proposal payload.");
-            var createdTask = await taskService.CreateAsync(ownerId, taskReq, ct);
-            resultJson = JsonSerializer.Serialize(new { TaskId = createdTask.Id, createdTask.Title });
-        }
+        string resultJson = await ExecuteProposalActionAsync(ownerId, proposal, ct);
 
         proposal.Status = "executed";
         proposal.ExecutedAtUtc = DateTimeOffset.UtcNow;
@@ -214,6 +223,220 @@ public sealed class AiAgentService(
         proposal.Version++;
         await db.SaveChangesAsync(ct);
         return proposal;
+    }
+
+    private async Task<string> ExecuteProposalActionAsync(Guid ownerId, AiProposal proposal, CancellationToken ct)
+    {
+        switch (proposal.ProposalType)
+        {
+            case "GeneratePlan":
+            {
+                var planReq = JsonSerializer.Deserialize<CreatePlanRequest>(proposal.PayloadJson)
+                              ?? throw new DomainException("Invalid plan proposal payload.");
+                var createdPlan = await planningService.CreatePlanAsync(ownerId, planReq, ct);
+                return JsonSerializer.Serialize(new { PlanId = createdPlan.Id, createdPlan.Title });
+            }
+            case "CreateTask":
+            {
+                var taskReq = JsonSerializer.Deserialize<CreateTaskRequest>(proposal.PayloadJson)
+                              ?? throw new DomainException("Invalid task proposal payload.");
+                var createdTask = await taskService.CreateAsync(ownerId, taskReq, ct);
+                return JsonSerializer.Serialize(new { TaskId = createdTask.Id, createdTask.Title });
+            }
+            case "LogActualTime":
+            {
+                var logReq = JsonSerializer.Deserialize<CreateTimeLogRequest>(proposal.PayloadJson)
+                             ?? throw new DomainException("Invalid time log proposal payload.");
+                var result = await timeManagementService.CreateLogAsync(
+                    ownerId, logReq with { ClientId = $"ai_proposal:{proposal.Id}" }, ct);
+                return JsonSerializer.Serialize(new { TimeLogId = result.Log.Id, result.Log.Title, result.OverlapDetected });
+            }
+            case "ProposeTimeBudget":
+            {
+                var budgetReq = JsonSerializer.Deserialize<UpsertTimeBudgetRequest>(proposal.PayloadJson)
+                                ?? throw new DomainException("Invalid budget proposal payload.");
+                if (budgetReq.CategoryId == Guid.Empty)
+                {
+                    var cats = await timeManagementService.ListCategoriesAsync(ownerId, false, ct);
+                    var fallbackCat = cats.FirstOrDefault(c => c.Slug == "technical_learning") ?? cats.First();
+                    budgetReq = budgetReq with { CategoryId = fallbackCat.Id };
+                }
+                var budget = await timeManagementService.UpsertBudgetAsync(ownerId, budgetReq, ct);
+                return JsonSerializer.Serialize(new { BudgetId = budget.Id, budget.Minutes, budget.PeriodType });
+            }
+            case "ProposeTimeSavingExperiment":
+            {
+                var expReq = JsonSerializer.Deserialize<ExperimentPayload>(proposal.PayloadJson)
+                             ?? throw new DomainException("Invalid experiment proposal payload.");
+                var reviews = await reviewService.ListAsync(ownerId, null, null, ct);
+                var targetReview = reviews.FirstOrDefault();
+                if (targetReview is null)
+                {
+                    var end = DateOnly.FromDateTime(DateTime.UtcNow);
+                    targetReview = await reviewService.CreateDraftAsync(
+                        ownerId, new CreateReviewRequest("weekly", end.AddDays(-6), end), ct);
+                }
+                var created = await reviewService.CreateActionAsync(
+                    ownerId,
+                    new CreateImprovementActionRequest(
+                        targetReview.Id,
+                        expReq.LifeArea,
+                        expReq.ProblemSummary,
+                        expReq.BaselineMetric,
+                        expReq.TargetMetric,
+                        expReq.DueDate),
+                    ct);
+                return JsonSerializer.Serialize(new { ImprovementActionId = created.Id, created.ProblemSummary });
+            }
+            case "ScheduleBlock":
+            {
+                var blockReq = JsonSerializer.Deserialize<AddScheduleBlockRequest>(proposal.PayloadJson)
+                               ?? throw new DomainException("Invalid schedule block proposal payload.");
+                var plans = await planningService.ListPlansAsync(ownerId, ct);
+                var activePlan = plans.FirstOrDefault(p => p.StartDate <= blockReq.Date && p.EndDate >= blockReq.Date)
+                                 ?? plans.FirstOrDefault()
+                                 ?? await planningService.CreatePlanAsync(
+                                     ownerId,
+                                     new CreatePlanRequest("Weekly Time Plan", null, "weekly", blockReq.Date, blockReq.Date.AddDays(6)),
+                                     ct);
+                var block = await planningService.AddScheduleBlockAsync(ownerId, activePlan.Id, blockReq, ct);
+                return JsonSerializer.Serialize(new { ScheduleBlockId = block.Id, block.Title, block.Date });
+            }
+            case "ProposeScheduleDraft":
+            {
+                var draftReq = JsonSerializer.Deserialize<CreateScheduleDraftRequest>(proposal.PayloadJson)
+                               ?? throw new DomainException("Invalid schedule draft proposal payload.");
+                var created = await schedulingService.CreateDraftAsync(
+                    ownerId, draftReq with { ClientRequestId = $"ai_proposal:{proposal.Id}" }, ct);
+                return JsonSerializer.Serialize(new { DraftPlanId = created.Id, created.Title, created.StartDate, created.EndDate });
+            }
+            case "ProposeReplan":
+            {
+                var replanReq = JsonSerializer.Deserialize<ReplanRequest>(proposal.PayloadJson)
+                                ?? throw new DomainException("Invalid replan proposal payload.");
+                var result = await schedulingService.ReplanAsync(ownerId, replanReq, ct);
+                return JsonSerializer.Serialize(new { result.MovedCount, result.UnplacedCount, result.UpdatedBlocks });
+            }
+            case "ProposeAvoidanceRule":
+            {
+                var ruleReq = JsonSerializer.Deserialize<CreateAvoidanceRuleRequest>(proposal.PayloadJson)
+                              ?? throw new DomainException("Invalid avoidance rule proposal payload.");
+                var rule = await disciplineService.CreateRuleAsync(
+                    ownerId, ruleReq with { PenaltyEnabled = false, PenaltyMode = "ObserveOnly", ClientId = $"ai_proposal:{proposal.Id}" }, ct);
+                return JsonSerializer.Serialize(new { RuleId = rule.Id, rule.Title, rule.RuleType, rule.PenaltyEnabled });
+            }
+            case "ProposeIncidentDraft":
+            {
+                var incReq = JsonSerializer.Deserialize<CreateDisruptionIncidentRequest>(proposal.PayloadJson)
+                             ?? throw new DomainException("Invalid incident draft proposal payload.");
+                var created = await disciplineService.CreateIncidentAsync(
+                    ownerId, incReq with { ClientId = $"ai_proposal:{proposal.Id}" }, ct);
+                return JsonSerializer.Serialize(new { IncidentId = created.Incident.Id, created.Incident.Title, created.Incident.Classification });
+            }
+            default:
+                return "{}";
+        }
+    }
+
+    private async Task<AiTimeContext?> BuildTimeContextAsync(Guid ownerId, CancellationToken ct)
+    {
+        try
+        {
+            var tz = await db.UserProfiles
+                .Where(p => p.UserId == ownerId)
+                .Select(p => p.TimezoneId)
+                .FirstOrDefaultAsync(ct) ?? "Asia/Kolkata";
+            var today = ResolveLocalToday(tz);
+
+            var audit = await timeAnalyticsService.GetDayAuditAsync(ownerId, today, tz, ct);
+            var weekly = await timeAnalyticsService.GetAnalyticsAsync(ownerId, "weekly", null, null, null, tz, ct);
+            var categories = await timeManagementService.ListCategoriesAsync(ownerId, false, ct);
+
+            var topCats = audit.Overview.PrimaryAllocation.Count == 0
+                ? "none recorded today"
+                : string.Join(", ", audit.Overview.PrimaryAllocation.Take(4).Select(c => $"{c.CategoryName} ({c.Minutes}m)"));
+
+            var gaps = audit.UnknownGaps.Count == 0
+                ? "none"
+                : string.Join(", ", audit.UnknownGaps.Take(3).Select(g => $"{g.LocalStartTime:HH:mm}-{g.LocalEndTime:HH:mm} ({g.DurationMinutes}m)"));
+
+            var screenSummary = weekly.Distractions.ObservedScreenMinutes > 0
+                ? $"{weekly.Distractions.ObservedScreenMinutes}m total ({weekly.Distractions.UnwantedScreenMinutes}m unwanted)"
+                : "no screen-time observations logged";
+
+            var learningId = categories.FirstOrDefault(c => c.Slug == "technical_learning")?.Id;
+            var projectId = categories.FirstOrDefault(c => c.Slug == "personal_projects")?.Id;
+
+            return new AiTimeContext(
+                today,
+                audit.Overview.Timezone,
+                audit.Overview.DayLengthMinutes,
+                audit.Overview.ElapsedDayMinutes,
+                audit.Overview.AccountedElapsedMinutes,
+                audit.Overview.UnknownElapsedMinutes,
+                audit.Overview.FutureMinutes,
+                audit.Overview.UntimedReportedMinutes,
+                audit.Overview.NetFlexibleCapacityMinutes,
+                topCats,
+                gaps,
+                screenSummary,
+                learningId,
+                projectId);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private async Task<AiScheduleImpactContext?> BuildScheduleImpactContextAsync(
+        Guid ownerId, DateOnly? localToday, CancellationToken ct)
+    {
+        try
+        {
+            var today = localToday ?? DateOnly.FromDateTime(DateTime.UtcNow);
+            var dow = today.DayOfWeek == DayOfWeek.Sunday ? 7 : (int)today.DayOfWeek;
+            var weekStart = today.AddDays(-(dow - 1));
+
+            var week = await schedulingService.GetWeeklyScheduleAsync(ownerId, weekStart, null, ct);
+            var templates = await schedulingService.ListTemplatesAsync(ownerId, false, ct);
+            var checklist = await disciplineService.GetDailyChecklistAsync(ownerId, today, ct);
+            var impact = await disciplineService.GetImpactAnalyticsAsync(ownerId, "weekly", weekStart, weekStart.AddDays(6), null, null, ct);
+            var policy = await gamificationService.GetImpactPolicyAsync(ownerId, ct);
+
+            var todayCol = week.Days.FirstOrDefault(d => d.Date == today);
+            return new AiScheduleImpactContext(
+                weekStart,
+                week.TotalNetFlexibleMinutes,
+                week.TotalPlannedFlexibleMinutes,
+                week.Conflicts.Count,
+                todayCol?.PublishedBlocks.Count ?? 0,
+                templates.FirstOrDefault(t => t.Template.IsDefault)?.Template.Id ?? templates.FirstOrDefault()?.Template.Id,
+                checklist.ToAvoidOccurrences.Count,
+                checklist.ToAvoidOccurrences.Count(o => o.Status == "Pending"),
+                impact.GrossEarnedXp,
+                impact.AppliedDeductionXp,
+                impact.NetXp,
+                impact.ConfirmedImpactedMinutes,
+                policy.ActiveOrDefaultPolicy.IsEnabled);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static DateOnly ResolveLocalToday(string timezoneId)
+    {
+        try
+        {
+            var tz = TimeZoneInfo.FindSystemTimeZoneById(timezoneId);
+            return DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, tz).DateTime);
+        }
+        catch (TimeZoneNotFoundException)
+        {
+            return DateOnly.FromDateTime(DateTime.UtcNow);
+        }
     }
 
     private static string HashPayload(string payload)

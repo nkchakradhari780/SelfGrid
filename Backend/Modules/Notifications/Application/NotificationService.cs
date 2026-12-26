@@ -32,6 +32,87 @@ public sealed class NotificationService(AppDbContext db) : INotificationService
         return notification;
     }
 
+    public async Task<ReminderDispatchResultDto> CheckAndDispatchRemindersAsync(
+        Guid ownerId, bool ignoreQuietHours, CancellationToken ct)
+    {
+        var pref = await GetPreferencesAsync(ownerId, ct);
+        if (!pref.InAppEnabled)
+        {
+            return new ReminderDispatchResultDto(0, true, []);
+        }
+
+        var tz = await db.UserProfiles
+            .Where(p => p.UserId == ownerId)
+            .Select(p => p.TimezoneId)
+            .FirstOrDefaultAsync(ct) ?? "Asia/Kolkata";
+
+        var localNow = ConvertUtcToLocal(DateTimeOffset.UtcNow, tz);
+        var today = DateOnly.FromDateTime(localNow.DateTime);
+        var localTime = TimeOnly.FromDateTime(localNow.DateTime);
+
+        if (!ignoreQuietHours && IsWithinQuietHours(localTime, pref.QuietHoursStart, pref.QuietHoursEnd))
+        {
+            return new ReminderDispatchResultDto(0, true, []);
+        }
+
+        var created = new List<Notification>();
+
+        // 1. Schedule reminder if blocks remain Scheduled today
+        var openBlocksToday = await db.ScheduleBlocks
+            .CountAsync(b => b.OwnerId == ownerId && !b.IsDraft && b.Date == today && b.Status == "Scheduled", ct);
+        if (openBlocksToday > 0)
+        {
+            var n = await AddIfMissingAsync(
+                ownerId,
+                "Schedule check-in",
+                $"You have {openBlocksToday} scheduled time block(s) planned for {today}. Adjust or mark outcomes as your day unfolds.",
+                $"sched_open:{today:yyyy-MM-dd}",
+                ct);
+            if (n is not null) created.Add(n);
+        }
+
+        // 2. Avoidance check-in reminder (non-shaming neutral prompt)
+        var pendingAvoidance = await db.AvoidanceOccurrences
+            .CountAsync(o => o.OwnerId == ownerId && o.LocalDate == today && o.Status == "Pending", ct);
+        if (pendingAvoidance > 0)
+        {
+            var n = await AddIfMissingAsync(
+                ownerId,
+                "Evening avoidance check-in",
+                $"You have {pendingAvoidance} active boundary check-in(s) for {today}. Log Avoided, Within Limit, Unknown, or Excused.",
+                $"avoid_checkin:{today:yyyy-MM-dd}",
+                ct);
+            if (n is not null) created.Add(n);
+        }
+
+        // 3. Weekly review reminder when week has incidents or completed/partial blocks
+        var dow = today.DayOfWeek == DayOfWeek.Sunday ? 7 : (int)today.DayOfWeek;
+        var weekStart = today.AddDays(-(dow - 1));
+        var weekEnd = weekStart.AddDays(6);
+        var hasWeeklyActivity = await db.DisruptionIncidents.AnyAsync(
+            i => i.OwnerId == ownerId && i.LocalDate >= weekStart && i.LocalDate <= weekEnd && i.ReviewStatus != "Voided", ct)
+            || await db.ScheduleBlocks.AnyAsync(
+                b => b.OwnerId == ownerId && !b.IsDraft && b.Date >= weekStart && b.Date <= weekEnd && (b.Status == "Completed" || b.Status == "Partial"), ct);
+
+        if (hasWeeklyActivity)
+        {
+            var n = await AddIfMissingAsync(
+                ownerId,
+                "Weekly schedule & impact review ready",
+                $"Review your schedule adherence, disruptions, and recovery actions for {weekStart:MMM dd}–{weekEnd:MMM dd}.",
+                $"weekly_impact_digest:{weekStart:yyyy-MM-dd}",
+                ct);
+            if (n is not null) created.Add(n);
+        }
+
+        if (created.Count > 0)
+        {
+            await db.SaveChangesAsync(ct);
+        }
+
+        return new ReminderDispatchResultDto(created.Count, false, created);
+    }
+
     public async Task MarkReadAsync(Guid ownerId, Guid notificationId, CancellationToken ct)
     {
         var notification = await db.Notifications.FirstOrDefaultAsync(
@@ -92,5 +173,44 @@ public sealed class NotificationService(AppDbContext db) : INotificationService
 
         await db.SaveChangesAsync(ct);
         return pref;
+    }
+
+    private async Task<Notification?> AddIfMissingAsync(
+        Guid ownerId, string title, string body, string deduplicationKey, CancellationToken ct)
+    {
+        var exists = await db.Notifications.AnyAsync(
+            n => n.OwnerId == ownerId && n.DeduplicationKey == deduplicationKey, ct);
+        if (exists) return null;
+
+        var item = new Notification
+        {
+            OwnerId = ownerId,
+            Title = title,
+            Body = body,
+            DeduplicationKey = deduplicationKey
+        };
+        db.Notifications.Add(item);
+        return item;
+    }
+
+    private static bool IsWithinQuietHours(TimeOnly current, TimeOnly start, TimeOnly end)
+    {
+        if (start == end) return false;
+        return start < end
+            ? current >= start && current <= end
+            : current >= start || current <= end;
+    }
+
+    private static DateTimeOffset ConvertUtcToLocal(DateTimeOffset utc, string timezoneId)
+    {
+        try
+        {
+            var tz = TimeZoneInfo.FindSystemTimeZoneById(timezoneId);
+            return TimeZoneInfo.ConvertTime(utc, tz);
+        }
+        catch
+        {
+            return utc;
+        }
     }
 }

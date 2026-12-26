@@ -69,6 +69,10 @@ export class NotificationsPage implements OnInit {
     this.http.post(`${API_BASE_URL}/notifications/read-all`, {}).subscribe(() => this.load());
   }
 
+  checkReminders(): void {
+    this.http.post(`${API_BASE_URL}/notifications/check-reminders`, {}).subscribe(() => this.load());
+  }
+
   savePreferences(): void {
     this.prefSaved.set(false);
     const normalize = (t: string) => (t.length === 5 ? `${t}:00` : t);

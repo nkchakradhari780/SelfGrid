@@ -81,6 +81,51 @@ export const routes: Routes = [
         loadComponent: () => import('./features/focus/pages/focus.page').then((m) => m.FocusPage),
       },
       {
+        path: 'time-management',
+        loadComponent: () =>
+          import('./features/time-management/pages/time-overview.page').then((m) => m.TimeOverviewPage),
+      },
+      {
+        path: 'time-management/day',
+        loadComponent: () =>
+          import('./features/time-management/pages/time-day-audit.page').then((m) => m.TimeDayAuditPage),
+      },
+      {
+        path: 'time-management/day/:date',
+        loadComponent: () =>
+          import('./features/time-management/pages/time-day-audit.page').then((m) => m.TimeDayAuditPage),
+      },
+      {
+        path: 'time-management/budgets',
+        loadComponent: () =>
+          import('./features/time-management/pages/time-budgets.page').then((m) => m.TimeBudgetsPage),
+      },
+      {
+        path: 'time-management/priorities',
+        loadComponent: () =>
+          import('./features/time-management/pages/time-priorities.page').then((m) => m.TimePrioritiesPage),
+      },
+      {
+        path: 'time-management/logs',
+        loadComponent: () =>
+          import('./features/time-management/pages/time-logs.page').then((m) => m.TimeLogsPage),
+      },
+      {
+        path: 'time-management/distractions',
+        loadComponent: () =>
+          import('./features/time-management/pages/time-distractions.page').then((m) => m.TimeDistractionsPage),
+      },
+      {
+        path: 'time-management/analytics',
+        loadComponent: () =>
+          import('./features/time-management/pages/time-analytics.page').then((m) => m.TimeAnalyticsPage),
+      },
+      {
+        path: 'time-management/settings',
+        loadComponent: () =>
+          import('./features/time-management/pages/time-settings.page').then((m) => m.TimeSettingsPage),
+      },
+      {
         path: 'health',
         loadComponent: () =>
           import('./features/health/pages/health.page').then((m) => m.HealthPage),
@@ -115,6 +160,52 @@ export const routes: Routes = [
         path: 'planning',
         loadComponent: () =>
           import('./features/planning/pages/planning.page').then((m) => m.PlanningPage),
+      },
+      {
+        path: 'planning/day',
+        loadComponent: () =>
+          import('./features/planning/pages/schedule-day.page').then((m) => m.ScheduleDayPage),
+      },
+      {
+        path: 'planning/day/:date',
+        loadComponent: () =>
+          import('./features/planning/pages/schedule-day.page').then((m) => m.ScheduleDayPage),
+      },
+      {
+        path: 'planning/templates',
+        loadComponent: () =>
+          import('./features/planning/pages/schedule-templates.page').then(
+            (m) => m.ScheduleTemplatesPage
+          ),
+      },
+      {
+        path: 'discipline/today',
+        loadComponent: () =>
+          import('./features/discipline/pages/discipline-today.page').then(
+            (m) => m.DisciplineTodayPage
+          ),
+      },
+      {
+        path: 'discipline/avoid-list',
+        loadComponent: () =>
+          import('./features/discipline/pages/avoid-list.page').then((m) => m.AvoidListPage),
+      },
+      {
+        path: 'discipline/incidents',
+        loadComponent: () =>
+          import('./features/discipline/pages/incidents.page').then((m) => m.IncidentsPage),
+      },
+      {
+        path: 'discipline/impact-analytics',
+        loadComponent: () =>
+          import('./features/discipline/pages/impact-analytics.page').then(
+            (m) => m.ImpactAnalyticsPage
+          ),
+      },
+      {
+        path: 'discipline/xp-impact',
+        loadComponent: () =>
+          import('./features/discipline/pages/xp-impact.page').then((m) => m.XpImpactSettingsPage),
       },
       {
         path: 'calendar',

@@ -29,6 +29,11 @@ public sealed class NotificationsController(INotificationService notificationSer
         return NoContent();
     }
 
+    [HttpPost("check-reminders")]
+    public async Task<ActionResult<ReminderDispatchResultDto>> CheckReminders(
+        [FromQuery] bool ignoreQuietHours = false, CancellationToken ct = default) =>
+        Ok(await notificationService.CheckAndDispatchRemindersAsync(currentUser.GetRequiredUserId(), ignoreQuietHours, ct));
+
     [HttpGet("preferences")]
     public async Task<ActionResult<NotificationPreference>> GetPreferences(CancellationToken ct) =>
         Ok(await notificationService.GetPreferencesAsync(currentUser.GetRequiredUserId(), ct));

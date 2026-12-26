@@ -1,0 +1,194 @@
+<div class="max-w-6xl mx-auto space-y-5">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight">Daily Timeline &amp; Time Audit</h1>
+      <p class="text-sm text-slate-500 mt-0.5">Compare planned blocks against timestamped actuals, fill unknown gaps, and resolve overlaps.</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2 text-xs">
+      <button type="button" (click)="shiftDay(-1)" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5">← Prev</button>
+      <input type="date" [(ngModel)]="selectedDate" name="selectedDate" (change)="load()" class="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5" />
+      <button type="button" (click)="shiftDay(1)" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5">Next →</button>
+      <button type="button" (click)="finalizeDailyAudit()" class="rounded-lg bg-emerald-600 text-white px-3.5 py-1.5 font-medium hover:bg-emerald-500">Finalize Daily Audit</button>
+    </div>
+  </div>
+
+  <app-tm-nav />
+
+  @if (error()) {
+    <div class="rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/30 px-4 py-2.5 text-sm text-rose-700 dark:text-rose-300">{{ error() }}</div>
+  }
+  @if (statusMsg()) {
+    <div class="rounded-xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50 dark:bg-emerald-950/30 px-4 py-2.5 text-sm text-emerald-700 dark:text-emerald-300">{{ statusMsg() }}</div>
+  }
+
+  @if (showGapForm()) {
+    <form (ngSubmit)="saveGapLog()" class="rounded-2xl border border-indigo-200 dark:border-indigo-900/50 bg-white dark:bg-slate-900 p-4 shadow-xs space-y-3 text-xs">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-semibold">Fill Unknown Interval ({{ selectedDate }})</h2>
+        <button type="button" (click)="showGapForm.set(false)" class="text-slate-500 hover:underline">Cancel</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-5 gap-2">
+        <input [(ngModel)]="gapTitle" name="gapTitle" placeholder="Activity title..." required class="sm:col-span-2 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm bg-transparent" />
+        <select [(ngModel)]="gapCategoryId" name="gapCategoryId" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-2 bg-transparent">
+          @for (c of categories(); track c.id) { <option [value]="c.id">{{ c.name }}</option> }
+        </select>
+        <input type="time" [(ngModel)]="gapStartTime" name="gapStartTime" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2 py-2 bg-transparent" />
+        <input type="time" [(ngModel)]="gapEndTime" name="gapEndTime" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2 py-2 bg-transparent" />
+      </div>
+      <div class="flex gap-2">
+        <input [(ngModel)]="gapNotes" name="gapNotes" placeholder="Notes (optional)" class="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 bg-transparent" />
+        <button type="submit" class="rounded-lg bg-indigo-600 text-white px-4 py-1.5 font-medium">Save Interval</button>
+      </div>
+    </form>
+  }
+
+  @if (loading()) {
+    <div class="h-44 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 animate-pulse"></div>
+  } @else if (audit(); as a) {
+    <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
+      <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3">
+        <p class="text-slate-500">Accounted</p>
+        <p class="text-base font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">{{ tm.formatDuration(a.overview.accountedElapsedMinutes) }}</p>
+      </div>
+      <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3">
+        <p class="text-slate-500">Unknown Elapsed</p>
+        <p class="text-base font-bold text-amber-600 dark:text-amber-400 mt-0.5">{{ tm.formatDuration(a.overview.unknownElapsedMinutes) }}</p>
+      </div>
+      <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3">
+        <p class="text-slate-500">Future</p>
+        <p class="text-base font-bold mt-0.5">{{ tm.formatDuration(a.overview.futureMinutes) }}</p>
+      </div>
+      <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3">
+        <p class="text-slate-500">Untimed Reported</p>
+        <p class="text-base font-bold text-indigo-600 dark:text-indigo-400 mt-0.5">{{ tm.formatDuration(a.overview.untimedReportedMinutes) }}</p>
+      </div>
+      <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3">
+        <p class="text-slate-500">Coverage</p>
+        <p class="text-base font-bold mt-0.5">@if (a.overview.coverage !== null && a.overview.coverage !== undefined) { {{ (a.overview.coverage * 100).toFixed(1) }}% } @else { N/A }</p>
+      </div>
+    </div>
+
+    @if (a.overlaps.length > 0) {
+      <div class="rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 p-4 text-xs space-y-1">
+        <p class="font-semibold text-amber-800 dark:text-amber-300">{{ a.overlaps.length }} Overlapping Interval(s) Detected</p>
+        <p class="text-amber-700 dark:text-amber-400">Your 24-hour total merges overlaps automatically, and you can adjust start/end times on manual logs below.</p>
+      </div>
+    }
+
+    <!-- Side-by-side Planned vs Actual -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs space-y-3">
+        <h2 class="text-sm font-semibold">Planned Schedule &amp; Protected Windows</h2>
+        @if (a.plannedBlocks.length === 0) {
+          <p class="text-xs text-slate-500 py-4 text-center">No planned blocks for {{ selectedDate }}.</p>
+        } @else {
+          <ul class="space-y-2 text-xs">
+            @for (pb of a.plannedBlocks; track $index) {
+              <li class="flex items-center justify-between gap-3 rounded-xl border border-slate-100 dark:border-slate-800 px-3.5 py-2.5" [class.bg-slate-50]="pb.isProtected" [class.dark:bg-slate-800/40]="pb.isProtected">
+                <div>
+                  <p class="font-semibold">{{ pb.title }}</p>
+                  <p class="text-slate-500 font-mono">{{ pb.localStartTime.slice(0, 5) }} – {{ pb.localEndTime.slice(0, 5) }} · {{ tm.formatDuration(pb.durationMinutes) }}</p>
+                </div>
+                <div class="text-right shrink-0">
+                  @if (pb.isProtected) {
+                    <span class="rounded bg-slate-200 dark:bg-slate-700 px-2 py-0.5 text-[10px] font-medium">Protected</span>
+                  } @else {
+                    <span class="rounded bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 px-2 py-0.5 text-[10px] capitalize">
+                      {{ pb.status }} ({{ pb.matchedActualMinutes }}m matched)
+                    </span>
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs space-y-3">
+        <h2 class="text-sm font-semibold">Timestamped Actual Intervals</h2>
+        @if (a.actualIntervals.length === 0) {
+          <p class="text-xs text-slate-500 py-4 text-center">No timestamped intervals recorded on {{ selectedDate }}.</p>
+        } @else {
+          <ul class="space-y-2 text-xs">
+            @for (act of a.actualIntervals; track act.sourceId + '_' + act.startUtc) {
+              <li class="rounded-xl border border-slate-100 dark:border-slate-800 p-3 space-y-2">
+                @if (editingId() === act.sourceId) {
+                  <div class="flex flex-wrap gap-2">
+                    <input [(ngModel)]="editTitle" [name]="'et_' + act.sourceId" class="flex-1 rounded border px-2 py-1 bg-transparent" />
+                    <input type="time" [(ngModel)]="editStartTime" [name]="'es_' + act.sourceId" class="rounded border px-2 py-1 bg-transparent" />
+                    <input type="time" [(ngModel)]="editEndTime" [name]="'ee_' + act.sourceId" class="rounded border px-2 py-1 bg-transparent" />
+                    <button type="button" (click)="saveEdit(act)" class="rounded bg-emerald-600 text-white px-2.5 py-1 font-medium">Save</button>
+                    <button type="button" (click)="editingId.set(null)" class="text-slate-500">Cancel</button>
+                  </div>
+                } @else {
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="flex items-start gap-2.5">
+                      <span class="w-1 self-stretch rounded-full shrink-0" [style.backgroundColor]="act.categoryColor"></span>
+                      <div>
+                        <p class="font-semibold text-sm">{{ act.title }}</p>
+                        <p class="text-slate-500 font-mono">
+                          {{ act.localStartTime.slice(0, 5) }} – {{ act.localEndTime.slice(0, 5) }} · {{ tm.formatDuration(act.durationMinutes) }}
+                        </p>
+                        <p class="text-[11px] text-slate-400">{{ act.categoryName }} · {{ act.sourceType.replace('_', ' ') }}</p>
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                      @if (act.hasOverlap) {
+                        <span class="rounded bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 px-1.5 py-0.5 text-[10px] font-medium">Overlap</span>
+                      }
+                      @if (act.sourceType === 'time_log') {
+                        <button type="button" (click)="startEdit(act)" class="text-indigo-600 dark:text-indigo-400 hover:underline">Edit</button>
+                        <button type="button" (click)="deleteLog(act)" class="text-rose-600 dark:text-rose-400 hover:underline">Delete</button>
+                      }
+                    </div>
+                  </div>
+                }
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </div>
+
+    <!-- Unknown Gaps & Untimed Reports -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs space-y-3">
+        <h2 class="text-sm font-semibold">Unknown Elapsed Gaps ({{ a.unknownGaps.length }})</h2>
+        @if (a.unknownGaps.length === 0) {
+          <p class="text-xs text-slate-500">No unlogged elapsed gaps on {{ selectedDate }}.</p>
+        } @else {
+          <ul class="space-y-2 text-xs">
+            @for (g of a.unknownGaps; track g.startUtc) {
+              <li class="flex items-center justify-between rounded-xl border border-dashed border-amber-300 dark:border-amber-800 px-3.5 py-2">
+                <div>
+                  <span class="font-mono font-semibold">{{ g.localStartTime.slice(0, 5) }} – {{ g.localEndTime.slice(0, 5) }}</span>
+                  <span class="ml-2 text-slate-500">({{ tm.formatDuration(g.durationMinutes) }} unknown)</span>
+                </div>
+                <button type="button" (click)="openFillGap(g)" class="rounded-lg bg-amber-500/15 text-amber-800 dark:text-amber-300 px-3 py-1 font-medium hover:bg-amber-500/25">Fill Gap</button>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs space-y-3">
+        <h2 class="text-sm font-semibold">Untimed Duration Reports ({{ a.untimedReports.length }})</h2>
+        @if (a.untimedReports.length === 0) {
+          <p class="text-xs text-slate-500">No duration-only reports on {{ selectedDate }}.</p>
+        } @else {
+          <ul class="space-y-2 text-xs">
+            @for (u of a.untimedReports; track u.sourceId + '_' + u.sourceType) {
+              <li class="flex items-center justify-between rounded-xl border border-slate-100 dark:border-slate-800 px-3.5 py-2">
+                <div>
+                  <p class="font-semibold">{{ u.title }}</p>
+                  <p class="text-slate-400 capitalize">{{ u.categoryName }} · {{ u.sourceType.replace('_', ' ') }} (untimed)</p>
+                </div>
+                <span class="font-bold text-indigo-600 dark:text-indigo-400">{{ tm.formatDuration(u.durationMinutes) }}</span>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </div>
+  }
+</div>

@@ -5,7 +5,9 @@ public sealed record ContributionDayDto(
     decimal Value,
     int Count,
     int Level,
-    string State);
+    string State,
+    int DurationMinutes = 0,
+    string? Summary = null);
 
 public sealed record ContributionGraphResponse(
     string Timezone,
@@ -13,6 +15,9 @@ public sealed record ContributionGraphResponse(
     string Unit,
     string RuleVersion,
     DateTimeOffset GeneratedAt,
+    int SelectedYear,
+    int AccountCreatedYear,
+    IReadOnlyList<int> AvailableYears,
     int Totals,
     int ActiveDays,
     int CurrentStreak,
@@ -69,7 +74,7 @@ public sealed record DashboardSummaryDto(
 public interface IAnalyticsService
 {
     Task<ContributionGraphResponse> GetContributionsAsync(
-        Guid ownerId, DateOnly? from, DateOnly? to, string dimensionType, string? dimensionId, string metric, CancellationToken ct);
+        Guid ownerId, DateOnly? from, DateOnly? to, int? year, string dimensionType, string? dimensionId, string metric, CancellationToken ct);
     Task<IReadOnlyList<ActivityDto>> GetContributionDayActivitiesAsync(
         Guid ownerId, DateOnly date, string dimensionType, string? dimensionId, CancellationToken ct);
     Task<DashboardSummaryDto> GetDashboardAsync(Guid ownerId, DateOnly? date, CancellationToken ct);

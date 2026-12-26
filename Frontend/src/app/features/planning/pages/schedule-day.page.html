@@ -1,0 +1,119 @@
+<div class="max-w-5xl mx-auto space-y-5">
+  <app-planner-nav />
+
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight">Daily Schedule &amp; Carryover</h1>
+      @if (day(); as d) {
+        <p class="text-xs text-slate-500 mt-0.5">
+          {{ d.date }} · {{ d.timezone }} · Work &amp; Commute protected {{ d.protectedWorkStart.slice(0, 5) }}–{{ d.protectedWorkEnd.slice(0, 5) }} (±{{ d.protectedCommuteMinutes }}m)
+        </p>
+      }
+    </div>
+    <div class="flex items-center gap-2 text-xs">
+      <input type="date" [(ngModel)]="replanTargetDate" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent" aria-label="Carryover target date" />
+      <button type="button" (click)="replanRemaining('Move')" class="rounded-lg bg-indigo-600 text-white px-3 py-1.5 font-medium">
+        Move Unfinished →
+      </button>
+      <button type="button" (click)="replanRemaining('Excuse')" class="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 hover:bg-slate-100 dark:hover:bg-slate-800">
+        Excuse Unfinished
+      </button>
+    </div>
+  </div>
+
+  @if (error()) {
+    <div class="rounded-xl border border-rose-200 bg-rose-50 dark:bg-rose-950/40 p-3 text-xs text-rose-700 dark:text-rose-300" role="alert">{{ error() }}</div>
+  }
+  @if (notice()) {
+    <div class="rounded-xl border border-emerald-200 bg-emerald-50 dark:bg-emerald-950/40 p-3 text-xs text-emerald-700 dark:text-emerald-300">{{ notice() }}</div>
+  }
+
+  @if (loading()) {
+    <div class="h-48 rounded-2xl bg-slate-100 dark:bg-slate-800/50 animate-pulse"></div>
+  } @else if (day(); as d) {
+    <section class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 text-xs space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="font-semibold">Day Capacity Budget</span>
+        <span class="text-slate-500">
+          Net Flexible: <strong>{{ d.capacity.netFlexibleMinutes }}m</strong> ·
+          Planned: <strong>{{ d.capacity.plannedFlexibleMinutes }}m</strong> ·
+          Free: <strong class="text-emerald-600">{{ d.capacity.unallocatedFlexibleMinutes }}m</strong>
+        </span>
+      </div>
+      <div class="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+        <div
+          class="h-full"
+          [class.bg-rose-500]="d.capacity.isOverbooked"
+          [class.bg-indigo-600]="!d.capacity.isOverbooked"
+          [style.width.%]="d.capacity.netFlexibleMinutes > 0 ? (d.capacity.plannedFlexibleMinutes * 100) / d.capacity.netFlexibleMinutes : 0"
+        ></div>
+      </div>
+    </section>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
+      <section class="lg:col-span-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
+        <h2 class="text-sm font-semibold">Scheduled Time Blocks</h2>
+        @if (d.publishedBlocks.length === 0 && d.draftBlocks.length === 0) {
+          <p class="text-xs text-slate-400 py-6 text-center">No scheduled blocks for {{ d.date }}.</p>
+        } @else {
+          <div class="space-y-2.5 text-xs">
+            @for (b of d.publishedBlocks; track b.id) {
+              <div class="rounded-lg border border-slate-200 dark:border-slate-800 p-3 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="font-mono text-slate-500">{{ b.startTime.slice(0, 5) }}–{{ b.endTime.slice(0, 5) }}</span>
+                    <span class="font-semibold text-sm">{{ b.title }}</span>
+                    <span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px]">{{ b.blockKind }}</span>
+                  </div>
+                  <p class="text-slate-500 mt-0.5">{{ b.lifeArea }} · Matched {{ b.matchedActualMinutes }}/{{ b.plannedDurationMinutes }}m</p>
+                </div>
+                <select
+                  [ngModel]="b.status"
+                  (ngModelChange)="setOutcome(b, $event)"
+                  class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1 bg-transparent"
+                >
+                  <option value="Scheduled">Scheduled</option>
+                  <option value="Completed">Completed</option>
+                  <option value="Partial">Partial</option>
+                  <option value="Missed">Missed</option>
+                  <option value="Skipped">Skipped</option>
+                  <option value="Excused">Excused</option>
+                </select>
+              </div>
+            }
+            @for (b of d.draftBlocks; track b.id) {
+              <div class="rounded-lg border border-dashed border-indigo-300 dark:border-indigo-700 p-3 flex items-center justify-between">
+                <div>
+                  <span class="font-mono text-slate-500 mr-2">{{ b.startTime.slice(0, 5) }}–{{ b.endTime.slice(0, 5) }}</span>
+                  <span class="font-semibold">{{ b.title }}</span>
+                </div>
+                <span class="text-indigo-600 font-semibold">DRAFT</span>
+              </div>
+            }
+          </div>
+        }
+      </section>
+
+      <section class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3 text-xs">
+        <h2 class="text-sm font-semibold">Top Daily Priorities</h2>
+        <form (ngSubmit)="addPriority()" class="flex gap-2">
+          <input [(ngModel)]="priorityTitle" name="priorityTitle" placeholder="Add top priority..." required class="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent" />
+          <input type="number" [(ngModel)]="priorityRank" name="priorityRank" min="1" max="5" class="w-14 rounded-lg border border-slate-200 dark:border-slate-700 px-2 py-1.5 bg-transparent" />
+          <button type="submit" class="rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-3 py-1.5 font-medium">+</button>
+        </form>
+        @if (d.priorities.length === 0) {
+          <p class="text-slate-400">No pinned priorities for {{ d.date }}.</p>
+        } @else {
+          <ol class="space-y-1.5">
+            @for (p of d.priorities; track p.id) {
+              <li class="rounded-lg border border-slate-100 dark:border-slate-800 px-3 py-2 flex items-center gap-2">
+                <span class="w-5 h-5 rounded-full bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-300 flex items-center justify-center font-bold">#{{ p.rank }}</span>
+                <span class="font-medium">{{ p.title }}</span>
+              </li>
+            }
+          </ol>
+        }
+      </section>
+    </div>
+  }
+</div>

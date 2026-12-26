@@ -1,0 +1,192 @@
+<div class="max-w-6xl mx-auto space-y-5">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight">Time Management</h1>
+      <p class="text-sm text-slate-500 mt-0.5">24-hour local accounting, time budgets, actual vs planned, and daily audits.</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2 text-xs">
+      <input type="date" [(ngModel)]="selectedDate" name="selectedDate" (change)="load()" class="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5" />
+      <button type="button" (click)="showQuickLog.set(!showQuickLog())" class="rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-3.5 py-1.5 font-medium">
+        @if (showQuickLog()) { Close Form } @else { + Add Time Log }
+      </button>
+      <a routerLink="/focus" class="rounded-lg bg-indigo-600 text-white px-3.5 py-1.5 font-medium hover:bg-indigo-500">Start Focus</a>
+    </div>
+  </div>
+
+  <app-tm-nav />
+
+  @if (error()) {
+    <div class="rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/30 px-4 py-2.5 text-sm text-rose-700 dark:text-rose-300">
+      {{ error() }}
+    </div>
+  }
+  @if (statusMsg()) {
+    <div class="rounded-xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50 dark:bg-emerald-950/30 px-4 py-2.5 text-sm text-emerald-700 dark:text-emerald-300">
+      {{ statusMsg() }}
+    </div>
+  }
+
+  @if (showQuickLog()) {
+    <form (ngSubmit)="submitQuickLog()" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs space-y-3 text-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-sm font-semibold">Log Actual Time ({{ selectedDate }})</h2>
+        <div class="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 p-0.5">
+          <button type="button" (click)="logMode = 'Interval'" [class.bg-slate-900]="logMode === 'Interval'" [class.text-white]="logMode === 'Interval'" class="rounded px-3 py-1 font-medium">Exact Interval</button>
+          <button type="button" (click)="logMode = 'DurationOnly'" [class.bg-slate-900]="logMode === 'DurationOnly'" [class.text-white]="logMode === 'DurationOnly'" class="rounded px-3 py-1 font-medium">Duration Only (Untimed)</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+        <input [(ngModel)]="logTitle" name="logTitle" placeholder="What did you work on or do?" required class="sm:col-span-2 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm bg-transparent" />
+        <select [(ngModel)]="logCategoryId" name="logCategoryId" class="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 bg-transparent">
+          @for (c of categories(); track c.id) {
+            <option [value]="c.id">{{ c.name }}</option>
+          }
+        </select>
+        @if (logMode === 'Interval') {
+          <div class="flex items-center gap-1">
+            <input type="time" [(ngModel)]="logStartTime" name="logStartTime" class="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 px-2 py-2 bg-transparent" />
+            <span>–</span>
+            <input type="time" [(ngModel)]="logEndTime" name="logEndTime" class="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 px-2 py-2 bg-transparent" />
+          </div>
+        } @else {
+          <div class="flex items-center gap-1.5">
+            <input type="number" [(ngModel)]="logDurationMinutes" name="logDurationMinutes" min="1" max="1440" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 bg-transparent" />
+            <span class="text-slate-400">min</span>
+          </div>
+        }
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <input [(ngModel)]="logNotes" name="logNotes" placeholder="Notes / outcome (optional)" class="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 bg-transparent" />
+        <button type="submit" class="rounded-lg bg-emerald-600 text-white px-4 py-1.5 font-medium hover:bg-emerald-500">Save Log</button>
+      </div>
+    </form>
+  }
+
+  @if (loading()) {
+    <div class="h-44 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 animate-pulse"></div>
+  } @else if (overview(); as o) {
+    <!-- 24h KPI Strip -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs">
+        <p class="text-xs text-slate-500">Day Length ({{ o.timezone }})</p>
+        <p class="text-xl font-bold mt-1">{{ tm.formatDuration(o.dayLengthMinutes) }}</p>
+        <p class="text-[11px] text-slate-400 mt-0.5">Elapsed: {{ tm.formatDuration(o.elapsedDayMinutes) }}</p>
+      </div>
+      <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs">
+        <p class="text-xs text-slate-500">Recorded Time (Interval Union)</p>
+        <p class="text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">{{ tm.formatDuration(o.accountedElapsedMinutes) }}</p>
+        <p class="text-[11px] text-slate-400 mt-0.5">
+          Coverage: @if (o.coverage !== null && o.coverage !== undefined) { {{ (o.coverage * 100).toFixed(1) }}% } @else { N/A }
+        </p>
+      </div>
+      <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs">
+        <p class="text-xs text-slate-500">Unknown Elapsed</p>
+        <p class="text-xl font-bold text-amber-600 dark:text-amber-400 mt-1">{{ tm.formatDuration(o.unknownElapsedMinutes) }}</p>
+        <a [routerLink]="['/time-management/day', o.date]" class="text-[11px] text-indigo-600 dark:text-indigo-400 hover:underline mt-0.5 inline-block">Inspect gaps in Day Audit →</a>
+      </div>
+      <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs">
+        <p class="text-xs text-slate-500">Future Time</p>
+        <p class="text-xl font-bold text-slate-600 dark:text-slate-300 mt-1">{{ tm.formatDuration(o.futureMinutes) }}</p>
+        <p class="text-[11px] text-slate-400 mt-0.5">Planned: {{ tm.formatDuration(o.plannedMinutes) }}</p>
+      </div>
+    </div>
+
+    <!-- 24-Hour Stacked Accounting Bar -->
+    <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span class="font-semibold text-sm">24-Hour Accounting Balance</span>
+        <div class="flex flex-wrap items-center gap-3 text-slate-500">
+          @if (o.untimedReportedMinutes > 0) {
+            <span class="rounded-full bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 px-2.5 py-0.5 font-medium">
+              Untimed reported (separate): {{ tm.formatDuration(o.untimedReportedMinutes) }}
+            </span>
+          }
+          @if (o.isProvisional) {
+            <span class="rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 px-2.5 py-0.5 font-medium">
+              Live Focus active (+{{ o.provisionalActiveMinutes }}m provisional)
+            </span>
+          }
+        </div>
+      </div>
+
+      @let seg = segmentsPercent();
+      <div class="h-4 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden flex">
+        <div class="bg-emerald-500 h-full transition-all" [style.width.%]="seg.accounted" title="Recorded actual time"></div>
+        <div class="bg-amber-400/80 h-full transition-all" [style.width.%]="seg.unknown" title="Unknown elapsed time"></div>
+        <div class="bg-slate-200 dark:bg-slate-700 h-full transition-all" [style.width.%]="seg.future" title="Future time"></div>
+      </div>
+
+      <div class="flex flex-wrap gap-4 text-[11px] text-slate-500">
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-emerald-500"></span> Recorded ({{ seg.accounted }}%)</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-amber-400/80"></span> Unknown Elapsed ({{ seg.unknown }}%)</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-slate-200 dark:bg-slate-700"></span> Future ({{ seg.future }}%)</span>
+      </div>
+    </div>
+
+    <!-- Category Allocation + Budget Targets -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold">Primary Time by Category</h2>
+          <a routerLink="/time-management/logs" class="text-xs text-slate-500 hover:underline">All logs →</a>
+        </div>
+        @if (o.primaryAllocation.length === 0) {
+          <p class="text-xs text-slate-500 py-4 text-center">No timestamped intervals logged for {{ o.date }} yet.</p>
+        } @else {
+          <ul class="space-y-2.5 text-xs">
+            @for (cat of o.primaryAllocation; track cat.categorySlug) {
+              <li class="space-y-1">
+                <div class="flex justify-between font-medium">
+                  <span class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" [style.backgroundColor]="cat.color"></span>
+                    {{ cat.categoryName }}
+                  </span>
+                  <span>{{ tm.formatDuration(cat.minutes) }} ({{ cat.percentOfAccounted }}%)</span>
+                </div>
+                <div class="h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                  <div class="h-full rounded-full" [style.backgroundColor]="cat.color" [style.width.%]="cat.percentOfAccounted"></div>
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold">Daily Time Budgets &amp; Limits</h2>
+          <a routerLink="/time-management/budgets" class="text-xs text-slate-500 hover:underline">Configure budgets →</a>
+        </div>
+        @if (o.targets.length === 0) {
+          <p class="text-xs text-slate-500 py-4 text-center">
+            No daily budgets set. Flexible net capacity: <strong>{{ tm.formatDuration(o.netFlexibleCapacityMinutes) }}</strong>.
+          </p>
+        } @else {
+          <ul class="space-y-2.5 text-xs">
+            @for (t of o.targets; track t.budgetId) {
+              <li class="rounded-xl border border-slate-100 dark:border-slate-800 p-3 space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="font-semibold">{{ t.categoryName }} <span class="text-[10px] uppercase text-slate-400">({{ t.kind }})</span></span>
+                  <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold capitalize"
+                        [class.bg-emerald-100]="t.status === 'met'" [class.text-emerald-700]="t.status === 'met'"
+                        [class.bg-rose-100]="t.status === 'over'" [class.text-rose-700]="t.status === 'over'"
+                        [class.bg-slate-100]="t.status === 'missing' || t.status === 'under'" [class.text-slate-600]="t.status === 'missing' || t.status === 'under'">
+                    {{ t.status }}
+                  </span>
+                </div>
+                <div class="flex justify-between text-slate-500">
+                  <span>Actual: {{ t.actualMinutes !== null && t.actualMinutes !== undefined ? tm.formatDuration(t.actualMinutes) : 'Missing (not logged)' }}</span>
+                  <span>{{ t.kind === 'limit' ? 'Max' : 'Target' }}: {{ tm.formatDuration(t.targetMinutes) }}</span>
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </div>
+
+    <app-contribution-heatmap />
+  }
+</div>

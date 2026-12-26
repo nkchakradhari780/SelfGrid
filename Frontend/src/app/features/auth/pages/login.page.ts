@@ -25,7 +25,7 @@ export class LoginPage {
     this.auth.login({ email: this.email, password: this.password }).subscribe({
       next: () => {
         this.loading.set(false);
-        void this.router.navigate(['/profile']);
+        void this.router.navigate(['/dashboard']);
       },
       error: (err) => {
         this.loading.set(false);

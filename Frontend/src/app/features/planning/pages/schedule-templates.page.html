@@ -1,0 +1,92 @@
+<div class="max-w-5xl mx-auto space-y-5">
+  <app-planner-nav />
+
+  <div>
+    <h1 class="text-2xl font-bold tracking-tight">Recurring Schedule Templates</h1>
+    <p class="text-xs text-slate-500 mt-0.5">Define reusable weekly patterns (e.g., Office Week, Exam Week) and weekday rules to materialize drafts quickly.</p>
+  </div>
+
+  @if (error()) {
+    <div class="rounded-xl border border-rose-200 bg-rose-50 dark:bg-rose-950/40 p-3 text-xs text-rose-700 dark:text-rose-300" role="alert">{{ error() }}</div>
+  }
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start text-xs">
+    <section class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
+      <h2 class="text-sm font-semibold">New Schedule Template</h2>
+      <form (ngSubmit)="createTemplate()" class="space-y-2.5">
+        <input [(ngModel)]="name" name="name" placeholder="Template name (e.g. Office Week)" required class="w-full rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 bg-transparent" />
+        <input [(ngModel)]="description" name="description" placeholder="Optional description..." class="w-full rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 bg-transparent" />
+        <label class="flex items-center gap-2 text-slate-600 dark:text-slate-300">
+          <input type="checkbox" [(ngModel)]="isDefault" name="isDefault" />
+          Set as default template
+        </label>
+        <button type="submit" class="rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-4 py-2 font-semibold">Create Template</button>
+      </form>
+    </section>
+
+    <section class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
+      <h2 class="text-sm font-semibold">Add Weekday Rule to Template</h2>
+      <form (ngSubmit)="addRule()" class="space-y-2.5">
+        <select [(ngModel)]="selectedTemplateId" name="selectedTemplateId" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 bg-transparent">
+          @for (t of templates(); track t.template.id) {
+            <option [value]="t.template.id">{{ t.template.name }}</option>
+          }
+        </select>
+        <input [(ngModel)]="ruleTitle" name="ruleTitle" placeholder="Rule title (e.g. Morning Deep Study)" required class="w-full rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 bg-transparent" />
+        <div class="grid grid-cols-2 gap-2">
+          <input [(ngModel)]="ruleArea" name="ruleArea" placeholder="Life area" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent" />
+          <select [(ngModel)]="ruleKind" name="ruleKind" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent">
+            <option value="Flexible">Flexible</option>
+            <option value="Fixed">Fixed</option>
+            <option value="Buffer">Buffer</option>
+            <option value="Rest">Rest</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <input [(ngModel)]="ruleWeekdays" name="ruleWeekdays" placeholder="1,2,3,4,5" title="1=Mon..7=Sun" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 bg-transparent" />
+          <input type="time" [(ngModel)]="ruleStart" name="ruleStart" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2 py-1.5 bg-transparent" />
+          <input type="time" [(ngModel)]="ruleEnd" name="ruleEnd" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2 py-1.5 bg-transparent" />
+        </div>
+        <button type="submit" class="rounded-lg bg-indigo-600 text-white px-4 py-2 font-semibold">+ Add Rule</button>
+      </form>
+    </section>
+  </div>
+
+  <div class="space-y-3">
+    @for (item of templates(); track item.template.id) {
+      <section class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2">
+              <h3 class="font-semibold text-base">{{ item.template.name }}</h3>
+              <span class="px-2 py-0.5 rounded-full text-[11px] bg-slate-100 dark:bg-slate-800">{{ item.template.status }}</span>
+              @if (item.template.isDefault) {
+                <span class="px-2 py-0.5 rounded-full text-[11px] bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300">Default</span>
+              }
+            </div>
+            @if (item.template.description) {
+              <p class="text-xs text-slate-500 mt-0.5">{{ item.template.description }}</p>
+            }
+          </div>
+          <button type="button" (click)="toggleStatus(item)" class="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs hover:bg-slate-100 dark:hover:bg-slate-800">
+            {{ item.template.status === 'active' ? 'Archive' : 'Activate' }}
+          </button>
+        </div>
+
+        @if (item.rules.length === 0) {
+          <p class="text-xs text-slate-400">No rules added yet.</p>
+        } @else {
+          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 text-xs">
+            @for (r of item.rules; track r.id) {
+              <div class="rounded-lg border border-slate-100 dark:border-slate-800 p-2.5 space-y-0.5">
+                <p class="font-semibold">{{ r.title }}</p>
+                <p class="text-slate-500 font-mono">{{ r.startTime.slice(0, 5) }}–{{ r.endTime.slice(0, 5) }} · days [{{ r.weekdaysCsv }}]</p>
+                <p class="text-[11px] text-slate-400">{{ r.lifeArea }} · {{ r.blockKind }}</p>
+              </div>
+            }
+          </div>
+        }
+      </section>
+    }
+  </div>
+</div>

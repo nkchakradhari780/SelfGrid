@@ -9,6 +9,7 @@
         <button type="button" (click)="setFilter(true)" [class.bg-slate-900]="unreadOnly()" [class.text-white]="unreadOnly()" [class.dark:bg-white]="unreadOnly()" [class.dark:text-slate-900]="unreadOnly()" class="rounded-lg px-3 py-1 font-medium transition">Unread</button>
         <button type="button" (click)="setFilter(false)" [class.bg-slate-900]="!unreadOnly()" [class.text-white]="!unreadOnly()" [class.dark:bg-white]="!unreadOnly()" [class.dark:text-slate-900]="!unreadOnly()" class="rounded-lg px-3 py-1 font-medium transition">All</button>
       </div>
+      <button type="button" (click)="checkReminders()" class="rounded-lg bg-slate-900 dark:bg-white dark:text-slate-900 text-white px-3 py-1.5 text-xs font-medium">Check Reminders</button>
       <button type="button" (click)="markAllRead()" class="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800">Mark all read</button>
     </div>
   </div>
