@@ -132,7 +132,10 @@ builder.Services.AddAuthorization();
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("LocalDev", policy =>
-        policy.WithOrigins("http://localhost:4200", "https://localhost:4200")
+        policy.WithOrigins(
+                "http://localhost:4200",
+                "https://localhost:4200",
+                "https://selfgrid.pages.dev")
               .AllowAnyHeader()
               .AllowAnyMethod()
               .AllowCredentials());
